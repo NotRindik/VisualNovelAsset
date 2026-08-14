@@ -1,0 +1,7 @@
+#This file is standart functions header file for dlg's
+
+
+func Log($str){
+    print_1p($str)
+}
+    

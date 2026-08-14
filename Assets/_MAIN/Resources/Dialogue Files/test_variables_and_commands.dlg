@@ -1,0 +1,27 @@
+narrator: "Testing variables and math now."
+
+~ $gold = 10
+~ $gold += 5
+narrator: "Gold is now {$gold}"
+
+~ $gold = 100
+narrator: "Overwritten gold: {$gold}"
+
+if $gold > 50 {
+    narrator: "That's a lot of gold!"
+} else {
+    narrator: "Could be more."
+}
+
+~ $isBrave = true
+if $isBrave && $gold > 10 {
+    narrator: "Brave AND rich."
+}
+
+narrator: "Testing the wc tag now.{wc 1} This replaced the line after a 1 second wait."
+
+narrator: "Testing a fire-and-forget command." [print()]
+
+narrator: "Testing a blocking command next." [print_1p("Hello")!]
+
+narrator: "Done testing."

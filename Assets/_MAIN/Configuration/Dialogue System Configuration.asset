@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 329c3b9a7fdf1144faa13e4beece92f7, type: 3}
+  m_Name: Dialogue System Configuration
+  m_EditorClassIdentifier: 
+  characterConfigurationAsset: {fileID: 11400000, guid: 3b23c4d60b730074db04ea9953d9e28d, type: 2}
+  defaultTextColor: {r: 1, g: 1, b: 1, a: 1}
+  defaultFont: {fileID: 11400000, guid: aeaee971959e80e40b4edbdc4c743d8b, type: 2}
+  dialogueFontScale: 1
+  defaultDialogueFontSize: 28
+  defaultNameFontSize: 32

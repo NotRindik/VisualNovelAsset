@@ -1,0 +1,90 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 706296d5a0dd5ba48be43a39e54d2faa, type: 3}
+  m_Name: FightStages
+  m_EditorClassIdentifier: 
+  actionStage:
+  - barDialogue: {fileID: 4900000, guid: 7a05429915290cf408f4301ad58ac53b, type: 3}
+    dialogueAfterAttack: {fileID: 4900000, guid: 0af5cb50b7312f547aa48c0c15cf85ba, type: 3}
+    actRate: {fileID: 0}
+  - barDialogue: {fileID: 4900000, guid: da8bd2ae8e072e246ab09795d7005b2f, type: 3}
+    dialogueAfterAttack: {fileID: 4900000, guid: 58daa86436052144bbc7c8a5d60d090f, type: 3}
+    actRate: {fileID: 0}
+  - barDialogue: {fileID: 4900000, guid: d6e199e60c2460c44bf541da183e3ec0, type: 3}
+    dialogueAfterAttack: {fileID: 4900000, guid: 29db193433bd00e4db0c3a4e69cf83ff, type: 3}
+    actRate: {fileID: 0}
+  - barDialogue: {fileID: 4900000, guid: d6e199e60c2460c44bf541da183e3ec0, type: 3}
+    dialogueAfterAttack: {fileID: 4900000, guid: 1a7ea5aca9e46e64d85d80d2027719b2, type: 3}
+    actRate: {fileID: 0}
+  - barDialogue: {fileID: 4900000, guid: 62486ff1814c71948a57fe7e8c3816eb, type: 3}
+    dialogueAfterAttack: {fileID: 4900000, guid: 07d43088da67b8043a29dc65167931e5, type: 3}
+    actRate: {fileID: 0}
+  - barDialogue: {fileID: 4900000, guid: d6e199e60c2460c44bf541da183e3ec0, type: 3}
+    dialogueAfterAttack: {fileID: 4900000, guid: 27657c052d8c44b42bc8a4d8b553d45f, type: 3}
+    actRate: {fileID: 0}
+  - barDialogue: {fileID: 4900000, guid: d6e199e60c2460c44bf541da183e3ec0, type: 3}
+    dialogueAfterAttack: {fileID: 4900000, guid: bc4fed4d8f36eba4c8bbb3f207fd2703, type: 3}
+    actRate: {fileID: 0}
+  - barDialogue: {fileID: 4900000, guid: d6e199e60c2460c44bf541da183e3ec0, type: 3}
+    dialogueAfterAttack: {fileID: 4900000, guid: dc87c0fc4a734cf4cb4f84df59305151, type: 3}
+    actRate: {fileID: 0}
+  - barDialogue: {fileID: 4900000, guid: d6e199e60c2460c44bf541da183e3ec0, type: 3}
+    dialogueAfterAttack: {fileID: 4900000, guid: 0cc6a7e943ebe6942bffb1c863354c3f, type: 3}
+    actRate: {fileID: 0}
+  - barDialogue: {fileID: 4900000, guid: b39a5ae4c1aebd04b9075de310967c36, type: 3}
+    dialogueAfterAttack: {fileID: 4900000, guid: f55ae581b4c2f8c498fff475e6ce83cb, type: 3}
+    actRate: {fileID: 0}
+  - barDialogue: {fileID: 4900000, guid: d6e199e60c2460c44bf541da183e3ec0, type: 3}
+    dialogueAfterAttack: {fileID: 4900000, guid: e4224e73c25cc24449f90b94d0236f9d, type: 3}
+    actRate: {fileID: 0}
+  - barDialogue: {fileID: 4900000, guid: d6e199e60c2460c44bf541da183e3ec0, type: 3}
+    dialogueAfterAttack: {fileID: 4900000, guid: ebc18a2bcdbc4b9419c6c29092364a5b, type: 3}
+    actRate: {fileID: 0}
+  - barDialogue: {fileID: 4900000, guid: d6e199e60c2460c44bf541da183e3ec0, type: 3}
+    dialogueAfterAttack: {fileID: 4900000, guid: 04bea37f00453b1488e6061081d2df7d, type: 3}
+    actRate: {fileID: 0}
+  - barDialogue: {fileID: 4900000, guid: 979c72c33ff720e4da85fe005c801329, type: 3}
+    dialogueAfterAttack: {fileID: 4900000, guid: 6e020cbde88587d49b2326c5a526a74f, type: 3}
+    actRate: {fileID: 0}
+  - barDialogue: {fileID: 4900000, guid: eb26c122c02da2443a972f69fea71cf2, type: 3}
+    dialogueAfterAttack: {fileID: 4900000, guid: 07d43088da67b8043a29dc65167931e5, type: 3}
+    actRate: {fileID: 0}
+  - barDialogue: {fileID: 4900000, guid: eb26c122c02da2443a972f69fea71cf2, type: 3}
+    dialogueAfterAttack: {fileID: 4900000, guid: 4aea880ca306c2b4692139f7207ccca7, type: 3}
+    actRate: {fileID: 0}
+  - barDialogue: {fileID: 4900000, guid: d6e199e60c2460c44bf541da183e3ec0, type: 3}
+    dialogueAfterAttack: {fileID: 4900000, guid: fd8cb9830febb074d8577f1b7f502c3c, type: 3}
+    actRate: {fileID: 0}
+  - barDialogue: {fileID: 4900000, guid: d6e199e60c2460c44bf541da183e3ec0, type: 3}
+    dialogueAfterAttack: {fileID: 4900000, guid: dc9d41a0b09ff5a4bba46ecffb11e00b, type: 3}
+    actRate: {fileID: 0}
+  - barDialogue: {fileID: 4900000, guid: d6e199e60c2460c44bf541da183e3ec0, type: 3}
+    dialogueAfterAttack: {fileID: 4900000, guid: d2f847157c2b45b41984d7d73cbadb35, type: 3}
+    actRate: {fileID: 0}
+  - barDialogue: {fileID: 4900000, guid: d6e199e60c2460c44bf541da183e3ec0, type: 3}
+    dialogueAfterAttack: {fileID: 4900000, guid: d32e335ba3d32fd4b9ed325866b52827, type: 3}
+    actRate: {fileID: 0}
+  - barDialogue: {fileID: 4900000, guid: d6e199e60c2460c44bf541da183e3ec0, type: 3}
+    dialogueAfterAttack: {fileID: 4900000, guid: d4e58a05b09cb0c49a623b1549240655, type: 3}
+    actRate: {fileID: 0}
+  - barDialogue: {fileID: 4900000, guid: d6e199e60c2460c44bf541da183e3ec0, type: 3}
+    dialogueAfterAttack: {fileID: 4900000, guid: c8df7094343d62449ab6e62f1be707f6, type: 3}
+    actRate: {fileID: 0}
+  - barDialogue: {fileID: 4900000, guid: d6e199e60c2460c44bf541da183e3ec0, type: 3}
+    dialogueAfterAttack: {fileID: 4900000, guid: 7cd670dcdb221f648bd7fba04394205f, type: 3}
+    actRate: {fileID: 0}
+  - barDialogue: {fileID: 4900000, guid: d6e199e60c2460c44bf541da183e3ec0, type: 3}
+    dialogueAfterAttack: {fileID: 4900000, guid: 7e02a74f1876d764fa70416afec84f30, type: 3}
+    actRate: {fileID: 0}
+  - barDialogue: {fileID: 4900000, guid: d6e199e60c2460c44bf541da183e3ec0, type: 3}
+    dialogueAfterAttack: {fileID: 4900000, guid: 9d69a6be5426edb4f9939159a794f69d, type: 3}
+    actRate: {fileID: 0}

@@ -1,0 +1,27 @@
+import "std.dlgh"
+
+func Greet($name) {
+    Raelin: "Hello, {$name}!"
+}
+
+func AskColor($name, $defaultColor) {
+    choice "What's your favorite color, {$name}?" {
+        -> "Red" {
+            narrator: "{$name} likes red."
+        }
+        -> "Blue" {
+            narrator: "{$name} likes blue."
+        }
+    }
+}
+
+narrator: "Testing functions now."
+
+@Greet("Рина")
+@Greet("Raelin")
+
+~ $globalName = "GlobalValue"
+@AskColor("Тест", "unused")
+narrator: "Global name is still: {$globalName}"
+
+@stdprint("Hello!")

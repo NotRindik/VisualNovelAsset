@@ -1,0 +1,145 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: baf87511c1d1f9c43aaf98e1e2af4353, type: 3}
+  m_Name: Character Configuration Asset
+  m_EditorClassIdentifier: 
+  characters:
+  - name: Elizabeth
+    alias: Elly
+    characterType: 1
+    nameColor: {r: 1, g: 0.45632136, b: 0.07075471, a: 1}
+    dialogueColor: {r: 1, g: 1, b: 1, a: 1}
+    nameFont: {fileID: 11400000, guid: bc1aff5a11f4e29449e05565bfe84b3e, type: 2}
+    dialogueFont: {fileID: 11400000, guid: e94f9ea549dac6348b79fb33e9451f34, type: 2}
+    nameFontScale: 1
+    dialogueFontScale: 1
+    voice: {fileID: 0}
+  - name: Maxim
+    alias: Max
+    characterType: 0
+    nameColor: {r: 0.13679248, g: 0.5798271, b: 1, a: 1}
+    dialogueColor: {r: 0.6759523, g: 0.9174446, b: 0.9245283, a: 1}
+    nameFont: {fileID: 11400000, guid: a6a9963a494a04c47bfb712ccfd23da3, type: 2}
+    dialogueFont: {fileID: 11400000, guid: 7dae9413b6eca944f84676b3355aa848, type: 2}
+    nameFontScale: 1
+    dialogueFontScale: 1
+    voice: {fileID: 0}
+  - name: Grigory
+    alias: Grisha
+    characterType: 0
+    nameColor: {r: 0.16509432, g: 0.26068968, b: 1, a: 1}
+    dialogueColor: {r: 0.6468049, g: 0.8962264, b: 0.8825663, a: 1}
+    nameFont: {fileID: 11400000, guid: 8c56fd0b4d5286345b1e72ed2f017125, type: 2}
+    dialogueFont: {fileID: 11400000, guid: ead6d9b063cb8f14398e5a42dd099dda, type: 2}
+    nameFontScale: 1
+    dialogueFontScale: 1
+    voice: {fileID: 0}
+  - name: Female Student 2
+    alias: fs2
+    characterType: 1
+    nameColor: {r: 0.7236116, g: 0.8117735, b: 0.9528302, a: 1}
+    dialogueColor: {r: 0.4229263, g: 0.7080035, b: 0.9056604, a: 1}
+    nameFont: {fileID: 11400000, guid: 82af96238a5586f4bab883ac57fb1c1a, type: 2}
+    dialogueFont: {fileID: 11400000, guid: 1f9987afb925cfc46ad034ca97acfba8, type: 2}
+    nameFontScale: 1
+    dialogueFontScale: 1
+    voice: {fileID: 0}
+  - name: Raelin
+    alias: r
+    characterType: 2
+    nameColor: {r: 1, g: 0.3810459, b: 0.16470587, a: 1}
+    dialogueColor: {r: 0.8980392, g: 0.71940565, b: 0.64705884, a: 1}
+    nameFont: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+    dialogueFont: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+    nameFontScale: 1.2
+    dialogueFontScale: 1.2
+    voice: {fileID: 0}
+  - name: Generic
+    alias: gen
+    characterType: 2
+    nameColor: {r: 0.754717, g: 0.754717, b: 0.754717, a: 1}
+    dialogueColor: {r: 1, g: 1, b: 1, a: 1}
+    nameFont: {fileID: 11400000, guid: ffa5a4cc46a31cf41b8c4ae60b57f04f, type: 2}
+    dialogueFont: {fileID: 11400000, guid: 7df1fa4082eb7264096d29fa1043d546, type: 2}
+    nameFontScale: 1
+    dialogueFontScale: 1
+    voice: {fileID: 0}
+  - name: Mao
+    alias: mao
+    characterType: 3
+    nameColor: {r: 0.754717, g: 0.754717, b: 0.754717, a: 1}
+    dialogueColor: {r: 1, g: 1, b: 1, a: 1}
+    nameFont: {fileID: 11400000, guid: ffa5a4cc46a31cf41b8c4ae60b57f04f, type: 2}
+    dialogueFont: {fileID: 11400000, guid: 7df1fa4082eb7264096d29fa1043d546, type: 2}
+    nameFontScale: 1
+    dialogueFontScale: 1
+    voice: {fileID: 0}
+  - name: Natori
+    alias: nat
+    characterType: 3
+    nameColor: {r: 0.754717, g: 0.754717, b: 0.754717, a: 1}
+    dialogueColor: {r: 1, g: 1, b: 1, a: 1}
+    nameFont: {fileID: 11400000, guid: ffa5a4cc46a31cf41b8c4ae60b57f04f, type: 2}
+    dialogueFont: {fileID: 11400000, guid: 7df1fa4082eb7264096d29fa1043d546, type: 2}
+    nameFontScale: 1
+    dialogueFontScale: 1
+    voice: {fileID: 0}
+  - name: Koharu
+    alias: ko
+    characterType: 3
+    nameColor: {r: 0.754717, g: 0.754717, b: 0.754717, a: 1}
+    dialogueColor: {r: 1, g: 1, b: 1, a: 1}
+    nameFont: {fileID: 11400000, guid: ffa5a4cc46a31cf41b8c4ae60b57f04f, type: 2}
+    dialogueFont: {fileID: 11400000, guid: 7df1fa4082eb7264096d29fa1043d546, type: 2}
+    nameFontScale: 1
+    dialogueFontScale: 1
+    voice: {fileID: 0}
+  - name: Rice
+    alias: ri
+    characterType: 3
+    nameColor: {r: 0.754717, g: 0.754717, b: 0.754717, a: 1}
+    dialogueColor: {r: 1, g: 1, b: 1, a: 1}
+    nameFont: {fileID: 11400000, guid: ffa5a4cc46a31cf41b8c4ae60b57f04f, type: 2}
+    dialogueFont: {fileID: 11400000, guid: 7df1fa4082eb7264096d29fa1043d546, type: 2}
+    nameFontScale: 1
+    dialogueFontScale: 1
+    voice: {fileID: 0}
+  - name: Kiki
+    alias: Ki
+    characterType: 4
+    nameColor: {r: 0.754717, g: 0.754717, b: 0.754717, a: 1}
+    dialogueColor: {r: 1, g: 1, b: 1, a: 1}
+    nameFont: {fileID: 11400000, guid: ffa5a4cc46a31cf41b8c4ae60b57f04f, type: 2}
+    dialogueFont: {fileID: 11400000, guid: 7df1fa4082eb7264096d29fa1043d546, type: 2}
+    nameFontScale: 1
+    dialogueFontScale: 1
+    voice: {fileID: 0}
+  - name: Sans
+    alias: Sans
+    characterType: 2
+    nameColor: {r: 0, g: 0, b: 0, a: 0}
+    dialogueColor: {r: 0, g: 0, b: 0, a: 1}
+    nameFont: {fileID: 11400000, guid: 40b1a844f4b05434a8a012e6ec450657, type: 2}
+    dialogueFont: {fileID: 11400000, guid: 40b1a844f4b05434a8a012e6ec450657, type: 2}
+    nameFontScale: 1
+    dialogueFontScale: 0.3
+    voice: {fileID: 8300000, guid: b0e16959d2a71234e8bb43884e104aa8, type: 3}
+  - name: TextBox
+    alias: TextBox
+    characterType: 0
+    nameColor: {r: 1, g: 1, b: 1, a: 0}
+    dialogueColor: {r: 1, g: 1, b: 1, a: 1}
+    nameFont: {fileID: 11400000, guid: aeaee971959e80e40b4edbdc4c743d8b, type: 2}
+    dialogueFont: {fileID: 11400000, guid: aeaee971959e80e40b4edbdc4c743d8b, type: 2}
+    nameFontScale: 1
+    dialogueFontScale: 0.3
+    voice: {fileID: 8300000, guid: 37f928a903f40ff48953f49bf56b70ea, type: 3}

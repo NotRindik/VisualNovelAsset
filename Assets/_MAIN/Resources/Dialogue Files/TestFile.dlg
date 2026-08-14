@@ -1,0 +1,19 @@
+import "std.dlgh"
+
+func AskColor($name, $data) {
+    Log($data)
+    
+    choice "What's your favorite color, {$name}?" {
+        -> "Red" {
+            narrator: "{$name} likes red."
+        }
+    }
+}
+
+narrator: "Testing functions now."
+
+CreateCharacter("Raelin"), Raelin.Show()
+
+Raelin: "Hello!"
+
+AskColor("Тест", "GOVNA POYESH")
