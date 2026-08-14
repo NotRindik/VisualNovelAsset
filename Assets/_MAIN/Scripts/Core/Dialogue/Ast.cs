@@ -82,13 +82,6 @@ namespace DIALOGUE.Lang
         public List<CallExpr> InlineCommands = new List<CallExpr>(); // the [Cmd(args)] tail
     }
 
-    // @Command(args) as its own line
-    public class CommandStmt : Stmt
-    {
-        public CallExpr Call;
-        public CommandStmt(CallExpr call) { Call = call; }
-    }
-
     // ~ $var = expr   /  ~ $var += expr  etc.
     public class VarAssignStmt : Stmt
     {

@@ -108,7 +108,6 @@ namespace DIALOGUE.Lang
         {
             switch (stmt)
             {
-                case CommandStmt s: yield return Execute(s); break;
                 case VarAssignStmt s: Execute(s); break; // synchronous, no waiting involved
                 case ExpressionStmt s: yield return Execute(s); break;
                 case IfStmt s: yield return Execute(s); break;
@@ -135,10 +134,6 @@ namespace DIALOGUE.Lang
                 }
             }
         }
-
-        // @Command(args) or [Command(args)] - always goes through CommandManager,
-        // never through Evaluate(), because commands don't produce values.
-        private IEnumerator Execute(CommandStmt stmt) => RunCall(stmt.Call);
 
         // Public because DialogueStmt's inline [Cmd()] tail is executed by the
         // ConversationManager-side OnDialogue hook, not by this class directly.
@@ -419,14 +414,14 @@ namespace DIALOGUE.Lang
         {
             if (functions.ContainsKey(e.Name))
                 throw new InvalidOperationException(
-                    $"'{e.Name}' is a func, not a value - funcs run as statements (@{e.Name}(...) or [{e.Name}(...)]) " +
+                    $"'{e.Name}' is a func, not a value - funcs run as statements ({e.Name}(...) or [{e.Name}(...)]) " +
                     $"and can't be used inside an expression since there's no 'return' yet.");
 
             if (!valueFunctions.TryGetValue(e.Name, out var fn))
                 throw new InvalidOperationException(
                     $"'{e.Name}' isn't a registered value function. Fire-and-forget CommandManager " +
                     $"commands (Action/Func<IEnumerator>) have no return value and can't be used " +
-                    $"inside an expression - only in a statement position (@{e.Name}(...) or [{e.Name}(...)]).");
+                    $"inside an expression - only in a statement position ({e.Name}(...) or [{e.Name}(...)]).");
 
             object[] args = e.Args.Select(Evaluate).ToArray();
             return fn(args);

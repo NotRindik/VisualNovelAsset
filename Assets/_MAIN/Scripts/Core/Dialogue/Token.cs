@@ -4,39 +4,34 @@ namespace DIALOGUE.Lang
 {
     public enum TokenType
     {
-        // literals
         Number,
         Ident,
-        DollarIdent,        // $name
+        DollarIdent,
 
-        // string interpolation pieces (a "string" is StringStart, (StringText | InterpStart expr InterpEnd)*, StringEnd)
         StringStart,
         StringText,
         StringEnd,
-        InterpStart,        // '{' inside a string
-        InterpEnd,          // '}' that closes that interpolation
+        InterpStart,
+        InterpEnd,
 
-        // punctuation
-        Colon,              // :
-        LBracket,           // [
-        RBracket,           // ]
-        LBrace,             // {
-        RBrace,             // }
-        LParen,             // (
-        RParen,             // )
-        Comma,              // ,
-        Dot,                // .
-        Arrow,              // ->
+        Colon,
+        LBracket,
+        RBracket,
+        LBrace,
+        RBrace,
+        LParen,
+        RParen,
+        Comma,
+        Dot,
+        Arrow,
 
-        // operators
         Plus, Minus, Star, Slash,
-        Assign,              // =
+        Assign,
         PlusEq, MinusEq, StarEq, SlashEq,
         EqEq, NotEq,
         Less, Greater, LessEq, GreaterEq,
         AndAnd, OrOr, Bang,
 
-        // keywords
         KwIf, KwElse, KwChoice, KwFunc, KwWhile, KwImport, KwTrue, KwFalse,
 
         Eof

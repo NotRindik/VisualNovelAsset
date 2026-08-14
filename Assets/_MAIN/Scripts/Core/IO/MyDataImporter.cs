@@ -1,7 +1,9 @@
+using System;
 using System.IO;
 using UnityEditor;
 using UnityEditor.AssetImporters;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 [ScriptedImporter(1, new[] {"dlg","dlgh"})]
 public sealed class MyDataImporter : ScriptedImporter
