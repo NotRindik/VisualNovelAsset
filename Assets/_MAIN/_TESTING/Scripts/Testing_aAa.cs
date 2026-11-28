@@ -7,7 +7,6 @@ namespace TESTING
 {
     public class Testing_aAa : MonoBehaviour
     {
-        DialogueSystem ds;
         TextArchitect architect;
 
         public TextArchitect.BuildMethod bm = TextArchitect.BuildMethod.instant;
@@ -23,8 +22,7 @@ namespace TESTING
 
         private void Start()
         {
-            ds = DialogueSystem.instance;
-            architect = new TextArchitect(ds.dialogueContainer.dialogueText);
+            architect = new TextArchitect(VNDialogueView.instance.dialogueContainer.dialogueText);
             architect.buildMethod = TextArchitect.BuildMethod.fade;
             architect.speed = 0.5f;
         }

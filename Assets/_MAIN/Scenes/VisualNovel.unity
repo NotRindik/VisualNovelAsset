@@ -1529,7 +1529,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 09144f53275d78644955ac24793b8bad, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  fileToRead: {fileID: 2811297602134710623, guid: d03ba6680708d1b4cba5271f573b7ae8, type: 3}
+  fileToRead: {fileID: 2811297602134710623, guid: 24f584bcdebdcd04d99300d29089aad6, type: 3}
 --- !u!114 &474298624
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1579,7 +1579,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b90fc45c350663c4d834526b050cb028, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  inputPanel: {fileID: 492124036}
 --- !u!114 &474298628
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2265,6 +2264,7 @@ GameObject:
   - component: {fileID: 806803202}
   - component: {fileID: 806803203}
   - component: {fileID: 806803204}
+  - component: {fileID: 806803210}
   m_Layer: 0
   m_Name: DialogueSystemController
   m_TagString: Untagged
@@ -2299,16 +2299,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cbde0a7267e2c85499da158b520f75dc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _config: {fileID: 11400000, guid: 34621def883605b4ea53904a8ae3a136, type: 2}
-  dialogueContainer:
-    root: {fileID: 1174900801}
-    nameContainer:
-      root: {fileID: 46787762}
-      nameText: {fileID: 962818863}
-    dialogueText: {fileID: 658837681}
-  mainCanvas: {fileID: 106856850}
-  prompt: {fileID: 383354992}
-  wordSpeed: 1
+  dialogueViewBehaviour: {fileID: 0}
+  choiceViewBehaviour: {fileID: 0}
 --- !u!114 &806803204
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2322,6 +2314,28 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   statusText: {fileID: 187508122}
+--- !u!114 &806803210
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 806803201}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 651346e74c02451e8d27557f3dd09f56, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _config: {fileID: 11400000, guid: 34621def883605b4ea53904a8ae3a136, type: 2}
+  dialogueContainer:
+    root: {fileID: 1174900801}
+    nameContainer:
+      root: {fileID: 46787762}
+      nameText: {fileID: 962818863}
+    dialogueText: {fileID: 658837681}
+  mainCanvas: {fileID: 106856850}
+  prompt: {fileID: 383354992}
+  wordSpeed: 1
 --- !u!1 &808981395
 GameObject:
   m_ObjectHideFlags: 0
@@ -2542,7 +2556,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 806803203}
-        m_TargetAssemblyTypeName: DIALOGUE.DialogueSystem, Assembly-CSharp
+        m_TargetAssemblyTypeName: DIALOGUE.DialogueSystem, Rin.DialogueSystem
         m_MethodName: OnUserPromt_Next
         m_Mode: 1
         m_Arguments:
@@ -2675,7 +2689,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 806803204}
-        m_TargetAssemblyTypeName: DIALOGUE.AutoReader, Assembly-CSharp
+        m_TargetAssemblyTypeName: DIALOGUE.AutoReader, Rin.DialogueSystem.VisualNovel
         m_MethodName: Toggle_Skip
         m_Mode: 1
         m_Arguments:
@@ -4122,7 +4136,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 806803204}
-        m_TargetAssemblyTypeName: DIALOGUE.AutoReader, Assembly-CSharp
+        m_TargetAssemblyTypeName: DIALOGUE.AutoReader, Rin.DialogueSystem.VisualNovel
         m_MethodName: Toggle_Auto
         m_Mode: 1
         m_Arguments:

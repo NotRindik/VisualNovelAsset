@@ -1,0 +1,15 @@
+# Helper funcs for test_all.dlg
+
+func Max($a, $b) {
+    if $a > $b {
+        return $a
+    }
+    return $b
+}
+
+func Plural($n, $one, $many) {
+    if $n == 1 {
+        return $one
+    }
+    return $many
+}

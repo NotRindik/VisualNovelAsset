@@ -1,10 +1,10 @@
 narrator: "Testing variables and math now."
 
-~ $gold = 10
-~ $gold += 5
+$gold = 10
+$gold += 5
 narrator: "Gold is now {$gold}"
 
-~ $gold = 100
+$gold = 100
 narrator: "Overwritten gold: {$gold}"
 
 if $gold > 50 {
@@ -13,7 +13,7 @@ if $gold > 50 {
     narrator: "Could be more."
 }
 
-~ $isBrave = true
+$isBrave = true
 if $isBrave && $gold > 10 {
     narrator: "Brave AND rich."
 }

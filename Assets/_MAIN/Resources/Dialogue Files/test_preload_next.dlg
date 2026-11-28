@@ -1,0 +1,4 @@
+# Guard uses the Generic prefab, which was preloaded by the previous file.
+CreateCharacter("Guard as Generic"), Guard.Show()!
+Guard: "Секция C: я из следующего файла. Мой префаб (Generic) предзагрузил прошлый файл, поэтому я появился мгновенно."
+narrator: "Конец теста предзагрузки."

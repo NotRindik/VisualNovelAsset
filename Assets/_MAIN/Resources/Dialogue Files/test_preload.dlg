@@ -1,0 +1,10 @@
+# Raelin is created on the very first line, so her prefab is still loading asynchronously.
+# Raelin.Show() must wait for her instead of failing, and the game must not freeze.
+CreateCharacter("Raelin"), Raelin.Show()
+narrator: "Секция A: Raelin создаётся асинхронно. Подвисания быть не должно - она появится, как только префаб догрузится."
+Raelin: "Я здесь. Show() дождался, пока меня создадут."
+
+# The next file is preloaded twice: explicitly by PreloadFile and automatically because of load() below.
+PreloadFile("test_preload_next")
+narrator: "Секция B: следующий файл уже предзагружен. Персонаж из него должен появиться сразу, без задержки."
+load("test_preload_next")

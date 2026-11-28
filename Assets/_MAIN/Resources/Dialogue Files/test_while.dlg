@@ -1,9 +1,11 @@
 narrator: "Testing while now."
 
-~ $i = 0
+$Loas = 23
+
+$i = 0
 while $i < 3 {
     narrator: "Loop iteration: {$i}"
-    ~ $i += 1
+    $i += 1
 }
 
 narrator: "Loop finished, i is now {$i}"

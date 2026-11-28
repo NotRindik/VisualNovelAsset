@@ -1,0 +1,19 @@
+{
+    "name": "Live2D.Cubism.Editor",
+    "rootNamespace": "",
+    "references": [
+        "Live2D.Cubism",
+        "UnityEngine.UI"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": true,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

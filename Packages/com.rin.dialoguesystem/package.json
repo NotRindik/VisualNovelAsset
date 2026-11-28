@@ -1,0 +1,20 @@
+{
+  "name": "com.rin.dialoguesystem",
+  "version": "1.0.0",
+  "displayName": "Rin Dialogue System",
+  "description": "UI-independent dialogue system with its own scripting language (.dlg / .dlgh): lexer, parser and interpreter, commands, variables with save/load, asset preloading, and a UI Toolkit editor window with syntax highlighting, diagnostics and autocompletion.",
+  "unity": "6000.0",
+  "author": {
+    "name": "Rin"
+  },
+  "keywords": [
+    "dialogue",
+    "visual novel",
+    "dsl",
+    "narrative"
+  ],
+  "dependencies": {
+    "com.unity.modules.uielements": "1.0.0",
+    "com.unity.modules.jsonserialize": "1.0.0"
+  }
+}

@@ -1,0 +1,120 @@
+import "std.dlgh"
+import "test_utils.dlgh"
+
+# ===== 1. Lines and speakers =====
+narrator: "Секция 1: реплики. Это narrator - плашка с именем скрыта."
+Raelin: "А это Raelin - имя должно показаться в плашке."
+"Реплика вообще без спикера - тоже narration."
+
+# ===== 2. Print tags =====
+narrator: "Секция 2: теги.{c} Кликнула - текст очистился.{a} Кликнула - текст дописался."
+narrator: "Через секунду строка заменится сама...{wc 1} Заменилась!{wa 1} И дописалась ещё через секунду."
+
+# ===== 3. Variables and math =====
+$gold = 10
+$gold += 5
+$gold *= 2
+$name = "Рина"
+$name += "!"
+narrator: "Секция 3: gold = {$gold} (ждём 30), имя = {$name}, (2 + 3) * 4 - 1 = {(2 + 3) * 4 - 1} (ждём 19)."
+narrator: "Деление 7 / 2 = {7 / 2} (3.5). Сравнения: {3 >= 3} {2 <= 1} {!false} (ждём true false true)."
+
+# ===== 4. Escapes =====
+narrator: "Секция 4: кавычки \"вот так\", скобки \{не интерполяция} и перенос\nна новую строку."
+
+# ===== 5. if / else if / else =====
+if $gold > 100 {
+    narrator: "ОШИБКА: ветка if не должна была выполниться."
+} else if $gold >= 30 && $name != "" {
+    narrator: "Секция 5: сработал else if - правильно."
+} else {
+    narrator: "ОШИБКА: ветка else не должна была выполниться."
+}
+
+# ===== 6. while =====
+$i = 1
+$acc = ""
+while $i <= 3 {
+    $acc += $i
+    $i += 1
+}
+narrator: "Секция 6: while собрал строку {$acc} (ждём 123)."
+
+# ===== 7. func with arguments and return =====
+func Square($x) {
+    return $x * $x
+}
+
+func Grade($score) {
+    if $score >= 90 {
+        return "A"
+    }
+    if $score >= 70 {
+        return "B"
+    }
+    return "C"
+}
+
+func Factorial($n) {
+    if $n <= 1 {
+        return 1
+    }
+    return $n * Factorial($n - 1)
+}
+
+narrator: "Секция 7: Square(7) = {Square(7)} (49), Grade(75) = {Grade(75)} (B), 5! = {Factorial(5)} (120)."
+narrator: "Из заголовка: Max(4, 9) = {Max(4, 9)} (9), 1 {Plural(1, "яблоко", "яблок")}, 5 {Plural(5, "яблоко", "яблок")}."
+
+# ===== 8. func with a choice that returns a value =====
+func AskYesNo($question) {
+    choice $question {
+        => "Да" {
+            return true
+        }
+        => "Нет" {
+            return false
+        }
+    }
+    narrator: "ОШИБКА: после return код в func выполняться не должен."
+}
+
+$likesTea = AskYesNo("Секция 8: любишь чай?")
+if $likesTea {
+    Raelin: "Ты выбрала «Да» - return true дошёл до переменной."
+} else {
+    Raelin: "Ты выбрала «Нет» - return false дошёл до переменной."
+}
+
+# ===== 9. choice inside a loop =====
+$round = 1
+$keepGoing = true
+while $keepGoing && $round <= 3 {
+    choice "Секция 9: раунд {$round} из 3. Ещё?" {
+        => "Ещё раунд" {
+            $round += 1
+        }
+        => "Хватит" {
+            $keepGoing = false
+        }
+    }
+}
+narrator: "Остановились на раунде {$round}."
+
+# ===== 10. Commands =====
+narrator: "Секция 10: открой Console - там должны появиться print и Log из std.dlgh." [print()] [Log("Привет из std.dlgh")]
+narrator: "Блокирующая команда: 3 сообщения в Console раз в секунду. Клик прерывает её." [process_1p(3)!]
+wait(1)!, Log("Прошла секунда после wait(1)!")
+narrator: "Если в Console есть «Прошла секунда» - wait и цепочка через запятую работают."
+
+# ===== 11. Character =====
+CreateCharacter("Raelin"), Raelin.Show()!
+Raelin: "Секция 11: я появилась через Raelin.Show()."
+Raelin.Hide()!
+narrator: "Raelin спряталась через Raelin.Hide()."
+
+# ===== 12. UI commands =====
+narrator: "Секция 12: сейчас весь UI исчезнет на полсекунды и вернётся."
+hideui()!, wait(0.5)!, showui()!
+narrator: "UI вернулся."
+
+narrator: "Конец. Если нигде не было «ОШИБКА» и все значения совпали с ожидаемыми - система работает."

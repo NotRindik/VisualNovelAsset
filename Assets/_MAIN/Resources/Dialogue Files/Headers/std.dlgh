@@ -3,5 +3,4 @@
 
 func Log($str){
     print_1p($str)
-}
-    
+}   

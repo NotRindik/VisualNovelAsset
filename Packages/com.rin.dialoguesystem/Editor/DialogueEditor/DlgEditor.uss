@@ -1,0 +1,319 @@
+.dlg-root {
+    flex-grow: 1;
+}
+
+.dlg--dark {
+    --dlg-code-bg: rgb(30, 30, 30);
+    --dlg-panel-bg: rgb(37, 37, 38);
+    --dlg-gutter-fg: rgb(110, 118, 129);
+    --dlg-dim-fg: rgb(140, 140, 140);
+    --dlg-border: rgba(255, 255, 255, 0.08);
+    --dlg-popup-bg: rgb(37, 37, 38);
+    --dlg-popup-selected: rgb(4, 57, 94);
+    --dlg-hint-fg: rgb(120, 120, 120);
+}
+
+.dlg--light {
+    --dlg-code-bg: rgb(255, 255, 255);
+    --dlg-panel-bg: rgb(243, 243, 243);
+    --dlg-gutter-fg: rgb(130, 130, 130);
+    --dlg-dim-fg: rgb(110, 110, 110);
+    --dlg-border: rgba(0, 0, 0, 0.12);
+    --dlg-popup-bg: rgb(250, 250, 250);
+    --dlg-popup-selected: rgb(204, 228, 247);
+    --dlg-hint-fg: rgb(120, 120, 120);
+}
+
+.dlg-split {
+    flex-grow: 1;
+}
+
+.dlg-toolbar-path {
+    flex-grow: 1;
+    -unity-text-align: middle-left;
+    padding-left: 8px;
+    color: var(--dlg-dim-fg);
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.dlg-files {
+    flex-grow: 1;
+    background-color: var(--dlg-panel-bg);
+    min-width: 120px;
+}
+
+.dlg-files__search {
+    width: auto;
+    margin: 4px;
+}
+
+.dlg-files__list {
+    flex-grow: 1;
+}
+
+.dlg-file {
+    flex-direction: row;
+    align-items: center;
+    padding-left: 6px;
+    height: 22px;
+}
+
+.dlg-file__name {
+    -unity-font-style: bold;
+    flex-shrink: 0;
+}
+
+.dlg-file--header .dlg-file__name {
+    -unity-font-style: italic;
+}
+
+.dlg-file__folder {
+    color: var(--dlg-dim-fg);
+    font-size: 10px;
+    margin-left: 6px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex-shrink: 1;
+}
+
+.dlg-editor-panel {
+    flex-grow: 1;
+    min-height: 80px;
+}
+
+.dlg-empty-hint {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 40%;
+    -unity-text-align: middle-center;
+    white-space: normal;
+    color: var(--dlg-hint-fg);
+    padding: 0 40px;
+}
+
+.dlg-editor {
+    flex-grow: 1;
+    position: relative;
+    overflow: hidden;
+    background-color: var(--dlg-code-bg);
+}
+
+.dlg-row {
+    position: absolute;
+    left: 0;
+    top: 0;
+    min-width: 100%;
+    min-height: 100%;
+    flex-direction: row;
+    align-items: stretch;
+}
+
+.dlg-scroller {
+    position: absolute;
+}
+
+.dlg-scroller--vertical {
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: 13px;
+}
+
+.dlg-scroller--horizontal {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 13px;
+}
+
+.dlg-gutter {
+    flex-shrink: 0;
+    margin: 0;
+    padding: 0 10px 0 8px;
+    white-space: pre;
+    -unity-text-align: upper-right;
+    color: var(--dlg-gutter-fg);
+    border-right-width: 1px;
+    border-right-color: var(--dlg-border);
+}
+
+.dlg-code-area {
+    position: relative;
+    flex-grow: 1;
+    flex-shrink: 0;
+    margin-left: 8px;
+    padding-right: 48px;
+    padding-bottom: 48px;
+}
+
+.dlg-marker-layer {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+}
+
+.dlg-highlight {
+    flex-shrink: 0;
+    flex-grow: 0;
+    white-space: pre;
+    -unity-text-align: upper-left;
+    margin: 0;
+    padding: 0;
+}
+
+.dlg-field {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    margin: 0;
+    padding: 0;
+}
+
+.dlg-field .unity-base-text-field__input,
+.dlg-field .unity-base-text-field__input:hover,
+.dlg-field .unity-base-text-field__input:focus,
+.dlg-field:focus .unity-base-text-field__input {
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+    padding: 0;
+    margin: 0;
+}
+
+.dlg--dark .dlg-field .unity-base-text-field__input,
+.dlg--dark .dlg-field .unity-text-element {
+    --unity-cursor-color: rgb(174, 175, 173);
+    --unity-selection-color: rgba(38, 79, 120, 0.85);
+}
+
+.dlg--light .dlg-field .unity-base-text-field__input,
+.dlg--light .dlg-field .unity-text-element {
+    --unity-cursor-color: rgb(0, 0, 0);
+    --unity-selection-color: rgba(173, 214, 255, 0.9);
+}
+
+.dlg-field .unity-text-element {
+    color: rgba(0, 0, 0, 0);
+    white-space: pre;
+    padding: 0;
+    margin: 0;
+}
+
+.dlg-line-marker {
+    position: absolute;
+    left: 0;
+    right: 0;
+}
+
+.dlg-line-marker--current {
+    background-color: rgba(128, 128, 128, 0.09);
+}
+
+.dlg-line-marker--warning {
+    background-color: rgba(255, 200, 0, 0.12);
+}
+
+.dlg-line-marker--error {
+    background-color: rgba(255, 60, 60, 0.18);
+}
+
+.dlg-completion {
+    position: absolute;
+    background-color: var(--dlg-popup-bg);
+    border-width: 1px;
+    border-color: var(--dlg-border);
+    border-radius: 3px;
+    min-width: 200px;
+}
+
+.dlg-completion__list {
+    flex-grow: 1;
+}
+
+.dlg-completion__row {
+    flex-direction: row;
+    align-items: center;
+    padding: 0 6px;
+}
+
+.dlg-completion__row--selected {
+    background-color: var(--dlg-popup-selected);
+}
+
+.dlg-completion__badge {
+    width: 16px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    margin-right: 4px;
+}
+
+.dlg-completion__label {
+    flex-grow: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.dlg-completion__detail {
+    color: var(--dlg-dim-fg);
+    font-size: 10px;
+    margin-left: 8px;
+    flex-shrink: 0;
+}
+
+.dlg-problems {
+    flex-grow: 1;
+    background-color: var(--dlg-panel-bg);
+    min-height: 40px;
+}
+
+.dlg-problems__header {
+    -unity-font-style: bold;
+    padding: 3px 6px;
+    border-bottom-width: 1px;
+    border-bottom-color: var(--dlg-border);
+}
+
+.dlg-problems__list {
+    flex-grow: 1;
+}
+
+.dlg-problem {
+    padding-left: 8px;
+    -unity-text-align: middle-left;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.dlg-status {
+    flex-direction: row;
+    height: 20px;
+    align-items: center;
+    padding: 0 8px;
+    border-top-width: 1px;
+    border-top-color: var(--dlg-border);
+    background-color: var(--dlg-panel-bg);
+}
+
+.dlg-status__item {
+    margin-right: 12px;
+    -unity-text-align: middle-left;
+}
+
+.dlg-status__zoom {
+    min-width: 36px;
+    -unity-text-align: middle-right;
+}
+
+.dlg-status__zoom:hover {
+    color: var(--dlg-dim-fg);
+}
+
+.dlg-status__hint {
+    color: var(--dlg-dim-fg);
+    font-size: 10px;
+}

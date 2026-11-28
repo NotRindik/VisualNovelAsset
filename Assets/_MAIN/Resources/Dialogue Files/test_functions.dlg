@@ -6,10 +6,10 @@ func Greet($name) {
 
 func AskColor($name, $defaultColor) {
     choice "What's your favorite color, {$name}?" {
-        -> "Red" {
+        => "Red" {
             narrator: "{$name} likes red."
         }
-        -> "Blue" {
+        => "Blue" {
             narrator: "{$name} likes blue."
         }
     }
@@ -17,11 +17,11 @@ func AskColor($name, $defaultColor) {
 
 narrator: "Testing functions now."
 
-@Greet("Рина")
-@Greet("Raelin")
+Greet("Рина")
+Greet("Raelin")
 
-~ $globalName = "GlobalValue"
-@AskColor("Тест", "unused")
+$globalName = "GlobalValue"
+AskColor("Тест", "unused")
 narrator: "Global name is still: {$globalName}"
 
-@stdprint("Hello!")
+Log("Hello!")
