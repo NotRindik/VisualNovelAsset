@@ -26,6 +26,8 @@ namespace DIALOGUE.Lang
         private readonly bool restrictedTopLevel;
         private readonly string sourceName;
         private readonly HashSet<string> lineIds = new HashSet<string>();
+        private readonly List<TextSpan> textSpans = new List<TextSpan>();
+        private int stringDepth;
         public static readonly HashSet<string> KnownFlags = new HashSet<string> { "plain" };
         private int funcDepth;
         private int loopDepth;
@@ -310,6 +312,7 @@ namespace DIALOGUE.Lang
         private Stmt ParseChoice()
         {
             Token keyword = Expect(TokenType.KwChoice, "to start a choice block");
+            textSpans.Clear();
             Expr title = ParseExpr(); // usually a string literal, but any expr is fine
             LineTags titleTags = ParseLineTags(title);
 
@@ -333,6 +336,7 @@ namespace DIALOGUE.Lang
 
                     Expr condition = Check(TokenType.Arrow) ? null : ParseExpr();
                     Expect(TokenType.Arrow, "before a choice option");
+                    textSpans.Clear();
                     Expr optionTitle = ParseExpr();
                     LineTags optionTags = ParseLineTags(optionTitle);
                     var block = ParseBlock();
@@ -407,6 +411,9 @@ namespace DIALOGUE.Lang
         private LineTags ParseLineTags(Expr text)
         {
             var tags = new LineTags();
+            if (text is InterpolatedStringExpr)
+                tags.TextSpans.AddRange(textSpans);
+            textSpans.Clear();
             while (Check(TokenType.Tag))
             {
                 Token tag = Advance();
@@ -594,6 +601,7 @@ namespace DIALOGUE.Lang
 
         private InterpolatedStringExpr ParseLineText()
         {
+            textSpans.Clear();
             var result = ParseInterpolatedString();
             while (Check(TokenType.Plus))
             {
@@ -607,15 +615,26 @@ namespace DIALOGUE.Lang
 
         private InterpolatedStringExpr ParseInterpolatedString()
         {
-            Expect(TokenType.StringStart, "to start a string");
+            Token start = Expect(TokenType.StringStart, "to start a string");
             var result = new InterpolatedStringExpr();
 
-            while (!Check(TokenType.StringEnd))
+            stringDepth++;
+            try
             {
-                if (!TryParseStringPart(result))
-                    throw Error($"Unexpected token {Current.Type} inside string at {Current.Line}:{Current.Column}");
+                while (!Check(TokenType.StringEnd))
+                {
+                    if (!TryParseStringPart(result))
+                        throw Error($"Unexpected token {Current.Type} inside string at {Current.Line}:{Current.Column}");
+                }
             }
-            Expect(TokenType.StringEnd, "to close string");
+            finally
+            {
+                stringDepth--;
+            }
+
+            Token end = Expect(TokenType.StringEnd, "to close string");
+            if (stringDepth == 0)
+                textSpans.Add(new TextSpan { StartLine = start.Line, StartColumn = start.Column, EndLine = end.Line, EndColumn = end.Column });
             return result;
         }
 

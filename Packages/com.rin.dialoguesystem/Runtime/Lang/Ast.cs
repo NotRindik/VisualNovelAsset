@@ -112,7 +112,16 @@ namespace DIALOGUE.Lang
         public List<string> Flags = new List<string>();
         public int EndLine;
         public int EndColumn;
+        public List<TextSpan> TextSpans = new List<TextSpan>();
         public bool Has(string flag) => Flags.Contains(flag);
+    }
+
+    public struct TextSpan
+    {
+        public int StartLine;
+        public int StartColumn;
+        public int EndLine;
+        public int EndColumn;
     }
 
     // ~ $var = expr   /  ~ $var += expr  etc.

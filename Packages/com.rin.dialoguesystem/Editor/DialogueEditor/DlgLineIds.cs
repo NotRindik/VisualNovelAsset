@@ -126,7 +126,7 @@ namespace DIALOGUE.EditorTools
 
         public static bool IsHeaderPath(string path) => path.EndsWith(".dlgh", StringComparison.OrdinalIgnoreCase);
 
-        private static IEnumerable<string> DialogueFiles()
+        public static IEnumerable<string> DialogueFiles()
         {
             foreach (string path in Directory.EnumerateFiles("Assets", "*.*", SearchOption.AllDirectories))
                 if (path.EndsWith(".dlg", StringComparison.OrdinalIgnoreCase) || IsHeaderPath(path))
