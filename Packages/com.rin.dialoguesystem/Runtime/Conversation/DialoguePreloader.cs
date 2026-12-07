@@ -191,13 +191,22 @@ namespace DIALOGUE
                             CollectCalls(e, calls);
                         break;
                     case VarAssignStmt s: CollectCalls(s.Value, calls); break;
+                    case DefaultStmt s: CollectCalls(s.Value, calls); break;
                     case IfStmt s: CollectCalls(s.Condition, calls); CollectCalls(s.ThenBlock, calls); CollectCalls(s.ElseBlock, calls); break;
                     case WhileStmt s: CollectCalls(s.Condition, calls); CollectCalls(s.Body, calls); break;
                     case ChoiceStmt s:
                         CollectCalls(s.Title, calls);
                         foreach (ChoiceOption option in s.Options)
                         {
+                            CollectCalls(option.Condition, calls);
                             CollectCalls(option.Title, calls);
+                            CollectCalls(option.Block, calls);
+                        }
+                        break;
+                    case RandomStmt s:
+                        foreach (RandomOption option in s.Options)
+                        {
+                            CollectCalls(option.Condition, calls);
                             CollectCalls(option.Block, calls);
                         }
                         break;
@@ -217,6 +226,11 @@ namespace DIALOGUE
                         CollectCalls(arg, calls);
                     break;
                 case UnaryExpr e: CollectCalls(e.Operand, calls); break;
+                case ConditionalExpr e: CollectCalls(e.Condition, calls); CollectCalls(e.WhenTrue, calls); CollectCalls(e.WhenFalse, calls); break;
+                case AlternativesExpr e:
+                    foreach (InterpolatedStringExpr option in e.Options)
+                        CollectCalls(option, calls);
+                    break;
                 case BinaryExpr e: CollectCalls(e.Left, calls); CollectCalls(e.Right, calls); break;
                 case InlineTagExpr e: CollectCalls(e.Arg, calls); break;
                 case InterpolatedStringExpr e:

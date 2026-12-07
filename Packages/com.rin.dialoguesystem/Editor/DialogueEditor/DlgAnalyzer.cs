@@ -228,15 +228,29 @@ namespace DIALOGUE.EditorTools
                         }
                         break;
                     case VarAssignStmt s: VisitExpr(s.Value); break;
+                    case DefaultStmt s: VisitExpr(s.Value); break;
                     case IfStmt s: VisitExpr(s.Condition); Visit(s.ThenBlock); Visit(s.ElseBlock); break;
                     case WhileStmt s: VisitExpr(s.Condition); Visit(s.Body); break;
                     case ChoiceStmt s:
                         VisitExpr(s.Title);
                         foreach (ChoiceOption option in s.Options)
                         {
+                            if (option.Condition != null) VisitExpr(option.Condition);
                             VisitExpr(option.Title);
                             Visit(option.Block);
                         }
+                        break;
+                    case RandomStmt s:
+                        double total = 0;
+                        foreach (RandomOption option in s.Options)
+                        {
+                            if (option.Chance.HasValue) total += option.Chance.Value;
+                            if (option.Condition != null) VisitExpr(option.Condition);
+                            Visit(option.Block);
+                        }
+                        if (total > 100)
+                            diagnostics.Add(new DlgDiagnostic(DlgSeverity.Error, s.Line, s.Column,
+                                $"Chances add up to {total.ToString(System.Globalization.CultureInfo.InvariantCulture)}% - more than 100%. In game they get scaled down proportionally."));
                         break;
                     case FuncDeclStmt s: Visit(s.Body); break;
                     case ReturnStmt s: if (s.Value != null) VisitExpr(s.Value); break;
@@ -249,6 +263,11 @@ namespace DIALOGUE.EditorTools
                 {
                     case CallExpr e: VisitCall(e, false); break;
                     case UnaryExpr e: VisitExpr(e.Operand); break;
+                    case ConditionalExpr e: VisitExpr(e.Condition); VisitExpr(e.WhenTrue); VisitExpr(e.WhenFalse); break;
+                    case AlternativesExpr e:
+                        foreach (InterpolatedStringExpr option in e.Options)
+                            VisitExpr(option);
+                        break;
                     case BinaryExpr e: VisitExpr(e.Left); VisitExpr(e.Right); break;
                     case InlineTagExpr e: if (e.Arg != null) VisitExpr(e.Arg); break;
                     case InterpolatedStringExpr e:

@@ -1,5 +1,25 @@
 # Changelog
 
+## [1.2.0] - 2026-12-07
+
+### Added
+- Text of a dialogue or narration line can be split into several literals joined with `+`: `Beth: "Я была " + "живой"`. The parts form one line and may sit on separate rows.
+- Choice options can have a condition: `HasItem("key") => "Give the key" { ... }`. Options with a false condition are hidden; a choice with every option hidden is skipped.
+- `random`, `shuffle` and `sequence` blocks. `random` options take an optional chance (`30% => { ... }`); options without one share the rest, the remainder up to 100% is silence, and a false condition gives its chance to the other options. `shuffle` plays every option once per round, `sequence` goes in order and stays on the last one. Their progress is stored in `VariableStore` (database `dlgstate`); a block can be named (`sequence intro { }`) to keep it when the block moves.
+- `Parser.ParseSource` / `ParseImportFile` take a source name; `DialogueSystem.Parse` passes the file name.
+- `Interpreter.NextRandom` to replace the random source.
+- Dialogue Editor: error when the chances of a `random` add up to more than 100%; highlighting and snippets for the new keywords.
+
+- `default $var = value`: creates a variable only if it doesn't exist yet. Top-level defaults apply before the script runs; allowed in `.dlgh` headers.
+- `choice ... loop { }` shows the choice again after each branch; `once` options disappear after they are picked and stay hidden in later conversations (stored in `dlgstate`); `break` leaves `while` and `choice ... loop`.
+- Inline alternatives in text: `{~a|b}` random, `{&a|b}` shuffle, `{>a|b}` sequence. `\|` and `\}` escapes.
+- Conditional expression `cond ? a : b`; only the chosen branch is evaluated.
+- Fallback functions: a value function registered by the game, or a `CommandManager` command for statements, takes priority over a script `func` with the same name.
+- `CommandManager.HasCommand(name)`.
+
+### Changed
+- `random`, `shuffle` and `sequence` are now keywords. `default`, `loop`, `once` and `break` are only special in their positions and stay usable as names.
+
 ## [1.1.0] - 2026-12-07
 
 ### Added

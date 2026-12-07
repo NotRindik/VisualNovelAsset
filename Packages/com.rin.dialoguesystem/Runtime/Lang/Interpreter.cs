@@ -29,11 +29,18 @@ namespace DIALOGUE.Lang
         }
 
         private bool userPrompt;
+        private bool breakRequested;
         private int syncDepth;
 
         public Func<DialogueStmt, IEnumerator> OnDialogue;
         public Func<ChoiceStmt, IEnumerator> OnChoice;
         public Func<string, string> ImportResolver;
+        public Func<double> NextRandom = () => SharedRandom.NextDouble();
+
+        private const string RandomStateDatabase = "dlgstate";
+        private const double ChanceEpsilon = 1e-6;
+        private static readonly System.Random SharedRandom = new System.Random();
+        private readonly HashSet<RandomStmt> overfullWarned = new HashSet<RandomStmt>();
 
         private readonly Dictionary<string, FuncDeclStmt> functions = new Dictionary<string, FuncDeclStmt>();
         private readonly Stack<CallFrame> callStack = new Stack<CallFrame>();
@@ -49,6 +56,7 @@ namespace DIALOGUE.Lang
             importedPaths.Clear();
             callStack.Clear();
             userPrompt = false;
+            breakRequested = false;
             syncDepth = 0;
         }
 
@@ -73,6 +81,10 @@ namespace DIALOGUE.Lang
                     case ImportStmt imp:
                         ProcessImport(imp.Path);
                         break;
+
+                    case DefaultStmt d:
+                        ApplyDefault(d.VarName, Evaluate(d.Value));
+                        break;
                 }
             }
         }
@@ -88,11 +100,30 @@ namespace DIALOGUE.Lang
                     $"Can't import '{path}' - Interpreter.ImportResolver isn't wired up.");
 
             string source = ImportResolver(path);
-            List<Stmt> importedProgram = Parser.ParseImportFile(source);
+            List<Stmt> importedProgram = Parser.ParseImportFile(source, path);
             RegisterFunctionsRecursive(importedProgram, path);
         }
 
         public void RegisterValueFunction(string name, Func<object[], object> fn) => valueFunctions[name] = fn;
+
+        private bool TryGetScriptFunction(string name, bool statement, out FuncDeclStmt func)
+        {
+            func = null;
+            if (valueFunctions.ContainsKey(name))
+                return false;
+            if (statement && CommandManager.instance != null && CommandManager.instance.HasCommand(name))
+                return false;
+            return functions.TryGetValue(name, out func);
+        }
+
+        private bool IsDefined(string name) =>
+            (callStack.Count > 0 && callStack.Peek().Locals.ContainsKey(name)) || VariableStore.HasVariable(name);
+
+        private void ApplyDefault(string name, object value)
+        {
+            if (!IsDefined(name))
+                VariableStore.CreateVariable(name, value);
+        }
         public void NotifyUserPrompt() => userPrompt = true;
 
         public IEnumerator Execute(List<Stmt> block)
@@ -101,7 +132,7 @@ namespace DIALOGUE.Lang
             {
                 yield return Execute(stmt);
 
-                if (returnRequested)
+                if (returnRequested || breakRequested)
                     yield break;
             }
         }
@@ -114,6 +145,10 @@ namespace DIALOGUE.Lang
                 case ExpressionStmt s: yield return Execute(s); break;
                 case IfStmt s: yield return Execute(s); break;
                 case ChoiceStmt s: yield return Execute(s); break;
+                case RandomStmt s: yield return Execute(s); break;
+                case DefaultStmt s: yield return Execute(s); break;
+                case BreakStmt _: breakRequested = true; break;
+                case OnceMarkStmt s: WriteRandomState(s.Key, true); break;
                 case DialogueStmt s: yield return Execute(s); break;
                 case WhileStmt s: yield return Execute(s); break;
                 case ReturnStmt s: yield return Execute(s); break;
@@ -143,7 +178,7 @@ namespace DIALOGUE.Lang
                 values[i] = box.Value;
             }
 
-            if (functions.TryGetValue(call.Name, out FuncDeclStmt func))
+            if (TryGetScriptFunction(call.Name, true, out FuncDeclStmt func))
             {
                 yield return CallFunction(func, values, null);
                 yield break;
@@ -282,6 +317,16 @@ namespace DIALOGUE.Lang
                 yield return Execute(branch);
         }
 
+        private IEnumerator Execute(DefaultStmt stmt)
+        {
+            if (IsDefined(stmt.VarName))
+                yield break;
+
+            ValueBox box = new ValueBox();
+            yield return EvaluateInto(stmt.Value, box);
+            ApplyDefault(stmt.VarName, box.Value);
+        }
+
         private IEnumerator Execute(WhileStmt stmt)
         {
             ValueBox box = new ValueBox();
@@ -304,6 +349,12 @@ namespace DIALOGUE.Lang
 
                 yield return Execute(stmt.Body);
 
+                if (breakRequested)
+                {
+                    breakRequested = false;
+                    yield break;
+                }
+
                 if (returnRequested)
                     yield break;
 
@@ -318,14 +369,244 @@ namespace DIALOGUE.Lang
                 throw new InvalidOperationException(
                     "A choice can't run inside an expression that is evaluated instantly (dialogue text, choice titles).");
 
-            if (OnChoice != null)
+            ValueBox box = new ValueBox();
+            for (int round = 0; ; round++)
             {
-                yield return OnChoice(stmt);
-                yield break;
+                var visible = new ChoiceStmt { Title = stmt.Title, Loop = stmt.Loop, Line = stmt.Line, Column = stmt.Column };
+                foreach (ChoiceOption option in stmt.Options)
+                {
+                    if (option.Once && TryReadRandomState(option.OnceKey, out object used) && ToBool(used))
+                        continue;
+
+                    if (option.Condition != null)
+                    {
+                        yield return EvaluateInto(option.Condition, box);
+                        if (!ToBool(box.Value))
+                            continue;
+                    }
+
+                    visible.Options.Add(option.Once ? MarkOnce(option) : option);
+                }
+
+                if (visible.Options.Count == 0)
+                {
+                    if (round == 0)
+                        Debug.LogWarning($"Every option of the choice at line {stmt.Line} is hidden - the choice is skipped.");
+                    yield break;
+                }
+
+                if (OnChoice != null)
+                {
+                    yield return OnChoice(visible);
+                }
+                else
+                {
+                    Debug.LogWarning($"No OnChoice hook set - auto-picking the first option for '{Stringify(Evaluate(visible.Title))}'.");
+                    yield return Execute(visible.Options[0].Block);
+                }
+
+                if (!stmt.Loop || returnRequested)
+                    yield break;
+
+                if (breakRequested)
+                {
+                    breakRequested = false;
+                    yield break;
+                }
+
+                if (round >= MaxWhileIterations)
+                {
+                    Debug.LogError($"choice loop at line {stmt.Line} hit the {MaxWhileIterations}-round safety cap and was stopped.");
+                    yield break;
+                }
+            }
+        }
+
+        private static ChoiceOption MarkOnce(ChoiceOption option)
+        {
+            var block = new List<Stmt>(option.Block.Count + 1) { new OnceMarkStmt { Key = option.OnceKey } };
+            block.AddRange(option.Block);
+            return new ChoiceOption { Once = true, OnceKey = option.OnceKey, Condition = option.Condition, Title = option.Title, Block = block };
+        }
+
+        private IEnumerator Execute(RandomStmt stmt)
+        {
+            int count = stmt.Options.Count;
+            bool[] eligible = new bool[count];
+            ValueBox box = new ValueBox();
+            for (int i = 0; i < count; i++)
+            {
+                Expr condition = stmt.Options[i].Condition;
+                if (condition == null)
+                {
+                    eligible[i] = true;
+                    continue;
+                }
+                yield return EvaluateInto(condition, box);
+                eligible[i] = ToBool(box.Value);
             }
 
-            Debug.LogWarning($"No OnChoice hook set - auto-picking the first option for '{Stringify(Evaluate(stmt.Title))}'.");
-            yield return Execute(stmt.Options[0].Block);
+            int picked = stmt.Mode switch
+            {
+                RandomMode.Shuffle => PickShuffle(stmt.Key, eligible),
+                RandomMode.Sequence => PickSequence(stmt.Key, eligible),
+                _ => PickRandom(stmt, eligible)
+            };
+
+            if (picked >= 0)
+                yield return Execute(stmt.Options[picked].Block);
+        }
+
+        public static double[] BaseChances(RandomStmt stmt, out bool overfull)
+        {
+            int count = stmt.Options.Count;
+            double marked = 0;
+            int unmarked = 0;
+            foreach (RandomOption option in stmt.Options)
+            {
+                if (option.Chance.HasValue) marked += Math.Max(0, option.Chance.Value);
+                else unmarked++;
+            }
+
+            overfull = marked > 100 + ChanceEpsilon;
+            double scale = overfull ? 100 / marked : 1;
+            double rest = Math.Max(0, 100 - marked * scale);
+
+            double[] chances = new double[count];
+            for (int i = 0; i < count; i++)
+            {
+                RandomOption option = stmt.Options[i];
+                chances[i] = option.Chance.HasValue
+                    ? Math.Max(0, option.Chance.Value) * scale
+                    : rest / unmarked;
+            }
+            return chances;
+        }
+
+        private int PickRandom(RandomStmt stmt, bool[] eligible)
+        {
+            double[] chances = BaseChances(stmt, out bool overfull);
+            if (overfull && overfullWarned.Add(stmt))
+                Debug.LogWarning($"Chances of the 'random' at line {stmt.Line} add up to more than 100% - they are scaled down proportionally.");
+            return PickWeighted(chances, eligible);
+        }
+
+        private int PickAlternative(AlternativesExpr alternatives)
+        {
+            int count = alternatives.Options.Count;
+            bool[] all = Enumerable.Repeat(true, count).ToArray();
+            return alternatives.Mode switch
+            {
+                RandomMode.Shuffle => PickShuffle(alternatives.Key, all),
+                RandomMode.Sequence => PickSequence(alternatives.Key, all),
+                _ => PickWeighted(Enumerable.Repeat(100.0 / count, count).ToArray(), all)
+            };
+        }
+
+        private int PickWeighted(double[] chances, bool[] eligible)
+        {
+
+            double lost = 0;
+            int eligibleCount = 0;
+            for (int i = 0; i < chances.Length; i++)
+            {
+                if (eligible[i]) { eligibleCount++; continue; }
+                lost += chances[i];
+                chances[i] = 0;
+            }
+
+            if (eligibleCount == 0)
+                return -1;
+
+            double total = 0;
+            int lastPositive = -1;
+            for (int i = 0; i < chances.Length; i++)
+            {
+                if (!eligible[i]) continue;
+                chances[i] += lost / eligibleCount;
+                total += chances[i];
+                if (chances[i] > 0) lastPositive = i;
+            }
+
+            double roll = NextRandom() * 100;
+            double accumulated = 0;
+            for (int i = 0; i < chances.Length; i++)
+            {
+                if (chances[i] <= 0) continue;
+                accumulated += chances[i];
+                if (roll < accumulated)
+                    return i;
+            }
+
+            return total >= 100 - ChanceEpsilon ? lastPositive : -1;
+        }
+
+        private int PickShuffle(string key, bool[] eligible)
+        {
+            int count = eligible.Length;
+            int last = -1;
+            var bag = new List<int>();
+
+            if (TryReadRandomState(key, out object state) && state is string text)
+            {
+                string[] halves = text.Split(';');
+                if (halves.Length == 2)
+                {
+                    int.TryParse(halves[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out last);
+                    foreach (string item in halves[1].Split(','))
+                        if (int.TryParse(item, NumberStyles.Integer, CultureInfo.InvariantCulture, out int index) && index >= 0 && index < count && !bag.Contains(index))
+                            bag.Add(index);
+                }
+            }
+
+            List<int> candidates = bag.Where(i => eligible[i]).ToList();
+            if (candidates.Count == 0)
+            {
+                bag = Enumerable.Range(0, count).ToList();
+                candidates = bag.Where(i => eligible[i] && i != last).ToList();
+                if (candidates.Count == 0)
+                    candidates = bag.Where(i => eligible[i]).ToList();
+            }
+
+            if (candidates.Count == 0)
+                return -1;
+
+            int picked = candidates[Math.Min((int)(NextRandom() * candidates.Count), candidates.Count - 1)];
+            bag.Remove(picked);
+            WriteRandomState(key, picked.ToString(CultureInfo.InvariantCulture) + ";" + string.Join(",", bag.Select(i => i.ToString(CultureInfo.InvariantCulture))));
+            return picked;
+        }
+
+        private int PickSequence(string key, bool[] eligible)
+        {
+            int count = eligible.Length;
+            int start = 0;
+            if (TryReadRandomState(key, out object state) && state != null)
+                start = Math.Max(0, Math.Min(count - 1, (int)ToNumber(state)));
+
+            int picked = -1;
+            for (int i = start; i < count && picked < 0; i++)
+                if (eligible[i]) picked = i;
+            for (int i = start - 1; i >= 0 && picked < 0; i--)
+                if (eligible[i]) picked = i;
+
+            if (picked < 0)
+                return -1;
+
+            int next = picked >= start ? Math.Min(picked + 1, count - 1) : start;
+            WriteRandomState(key, (double)next);
+            return picked;
+        }
+
+        private static string RandomStateName(string key) => RandomStateDatabase + VariableStore.DATABASE_VARIABLE_RELATIONAL_ID + key;
+
+        private static bool TryReadRandomState(string key, out object value) => VariableStore.TryGetValue(RandomStateName(key), out value);
+
+        private static void WriteRandomState(string key, object value)
+        {
+            string name = RandomStateName(key);
+            VariableStore.RemoveVariable(name);
+            VariableStore.CreateVariable(name, value);
         }
 
         private IEnumerator Execute(DialogueStmt stmt)
@@ -362,13 +643,15 @@ namespace DIALOGUE.Lang
             switch (expr)
             {
                 case CallExpr e:
-                    if (functions.ContainsKey(e.Name))
+                    if (TryGetScriptFunction(e.Name, false, out _))
                         return true;
                     foreach (Expr arg in e.Args)
                         if (ContainsFuncCall(arg))
                             return true;
                     return false;
                 case UnaryExpr e: return ContainsFuncCall(e.Operand);
+                case ConditionalExpr e: return ContainsFuncCall(e.Condition) || ContainsFuncCall(e.WhenTrue) || ContainsFuncCall(e.WhenFalse);
+                case AlternativesExpr e: return e.Options.Any(option => ContainsFuncCall(option));
                 case BinaryExpr e: return ContainsFuncCall(e.Left) || ContainsFuncCall(e.Right);
                 case InterpolatedStringExpr e:
                     foreach (object part in e.Parts)
@@ -387,6 +670,15 @@ namespace DIALOGUE.Lang
                 case UnaryExpr e:
                     yield return EvaluateInto(e.Operand, box);
                     box.Value = ApplyUnary(e.Op, box.Value);
+                    yield break;
+
+                case ConditionalExpr e:
+                    yield return EvaluateInto(e.Condition, box);
+                    yield return EvaluateInto(ToBool(box.Value) ? e.WhenTrue : e.WhenFalse, box);
+                    yield break;
+
+                case AlternativesExpr e:
+                    yield return EvaluateInto(e.Options[PickAlternative(e)], box);
                     yield break;
 
                 case BinaryExpr e:
@@ -438,7 +730,7 @@ namespace DIALOGUE.Lang
                         args[i] = box.Value;
                     }
 
-                    if (functions.TryGetValue(e.Name, out FuncDeclStmt func))
+                    if (TryGetScriptFunction(e.Name, false, out FuncDeclStmt func))
                     {
                         ValueBox result = new ValueBox();
                         yield return CallFunction(func, args, result);
@@ -503,6 +795,8 @@ namespace DIALOGUE.Lang
                     return val;
                 case UnaryExpr e: return ApplyUnary(e.Op, Evaluate(e.Operand));
                 case BinaryExpr e: return EvaluateBinary(e);
+                case ConditionalExpr e: return ToBool(Evaluate(e.Condition)) ? Evaluate(e.WhenTrue) : Evaluate(e.WhenFalse);
+                case AlternativesExpr e: return EvaluateInterpolatedString(e.Options[PickAlternative(e)]);
                 case InterpolatedStringExpr e: return EvaluateInterpolatedString(e);
                 case InlineTagExpr e:
                     throw new InvalidOperationException(
@@ -537,21 +831,32 @@ namespace DIALOGUE.Lang
                 sb.Clear();
             }
 
-            foreach (object part in text.Parts)
+            void Process(List<object> parts)
             {
-                if (part is string s) { sb.Append(s); continue; }
-
-                if (part is InlineTagExpr tag && TryGetSegmentSignal(tag.Name, out bool append))
+                foreach (object part in parts)
                 {
-                    Flush();
-                    pendingSignal = tag.Name.ToUpperInvariant();
-                    pendingAppend = append;
-                    pendingDelay = tag.Arg != null ? ToNumber(Evaluate(tag.Arg)) : 0;
-                    continue;
-                }
+                    if (part is string s) { sb.Append(s); continue; }
 
-                sb.Append(Stringify(Evaluate((Expr)part)));
+                    if (part is AlternativesExpr alternatives)
+                    {
+                        Process(alternatives.Options[PickAlternative(alternatives)].Parts);
+                        continue;
+                    }
+
+                    if (part is InlineTagExpr tag && TryGetSegmentSignal(tag.Name, out bool append))
+                    {
+                        Flush();
+                        pendingSignal = tag.Name.ToUpperInvariant();
+                        pendingAppend = append;
+                        pendingDelay = tag.Arg != null ? ToNumber(Evaluate(tag.Arg)) : 0;
+                        continue;
+                    }
+
+                    sb.Append(Stringify(Evaluate((Expr)part)));
+                }
             }
+
+            Process(text.Parts);
             Flush();
             return segments;
         }
@@ -572,7 +877,7 @@ namespace DIALOGUE.Lang
         {
             object[] args = e.Args.Select(Evaluate).ToArray();
 
-            if (functions.TryGetValue(e.Name, out FuncDeclStmt func))
+            if (TryGetScriptFunction(e.Name, false, out FuncDeclStmt func))
             {
                 ValueBox result = new ValueBox();
                 RunSync(CallFunction(func, args, result), e.Name);

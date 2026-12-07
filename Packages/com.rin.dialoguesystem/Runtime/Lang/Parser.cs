@@ -24,27 +24,30 @@ namespace DIALOGUE.Lang
         private readonly List<Token> tokens;
         private int pos;
         private readonly bool restrictedTopLevel;
+        private readonly string sourceName;
         private int funcDepth;
+        private int loopDepth;
 
-        public Parser(List<Token> tokens, bool restrictedTopLevel = false)
+        public Parser(List<Token> tokens, bool restrictedTopLevel = false, string sourceName = "<source>")
         {
             this.tokens = tokens;
             this.restrictedTopLevel = restrictedTopLevel;
+            this.sourceName = string.IsNullOrEmpty(sourceName) ? "<source>" : sourceName;
         }
 
-        public static List<Stmt> ParseSource(string source)
+        public static List<Stmt> ParseSource(string source, string sourceName = "<source>")
         {
             var lexer = new Lexer(source);
             var tokens = lexer.Tokenize();
-            var parser = new Parser(tokens);
+            var parser = new Parser(tokens, sourceName: sourceName);
             return parser.ParseProgram();
         }
         
-        public static List<Stmt> ParseImportFile(string source)
+        public static List<Stmt> ParseImportFile(string source, string sourceName = "<source>")
         {
             var lexer = new Lexer(source);
             var tokens = lexer.Tokenize();
-            var parser = new Parser(tokens, restrictedTopLevel: true);
+            var parser = new Parser(tokens, restrictedTopLevel: true, sourceName: sourceName);
             return parser.ParseProgram();
         }
 
@@ -103,11 +106,12 @@ namespace DIALOGUE.Lang
             {
                 if (restrictedTopLevel &&
                     Current.Type != TokenType.KwFunc &&
-                    Current.Type != TokenType.KwImport)
+                    Current.Type != TokenType.KwImport &&
+                    !IsDefaultStart())
                 {
                     throw Error(
                         $"Imported .dlgh files can only contain top-level 'func' declarations " +
-                        $"(and 'import's), got {Current.Type} ('{Current.Text}') at {Current.Line}:{Current.Column}. " +
+                        $"('import's and 'default's), got {Current.Type} ('{Current.Text}') at {Current.Line}:{Current.Column}. " +
                         "Move this code inside a func.");
                 }
                 stmts.Add(ParseStatement());
@@ -141,6 +145,9 @@ namespace DIALOGUE.Lang
                 case TokenType.KwWhile: return ParseWhile();
                 case TokenType.KwIf: return ParseIf();
                 case TokenType.KwChoice: return ParseChoice();
+                case TokenType.KwRandom:
+                case TokenType.KwShuffle:
+                case TokenType.KwSequence: return ParseRandom();
                 case TokenType.DollarIdent: return ParseVarAssign();
                 case TokenType.StringStart: return ParseNarration();
                 case TokenType.Ident: return ParseIdentStatement();
@@ -148,9 +155,18 @@ namespace DIALOGUE.Lang
                     throw Error($"Unexpected token {Current.Type} ('{Current.Text}') at {Current.Line}:{Current.Column}");
             }
         }
+        private bool IsDefaultStart() =>
+            Check(TokenType.Ident) && Current.Text == "default" && PeekAt(1).Type == TokenType.DollarIdent;
+
         private Stmt ParseIdentStatement()
         {
             TokenType next = PeekAt(1).Type;
+
+            if (IsDefaultStart())
+                return ParseDefault();
+
+            if (Current.Text == "break" && next != TokenType.Colon && next != TokenType.LParen && next != TokenType.Dot)
+                return ParseBreak();
 
             if (next == TokenType.Colon)
                 return ParseDialogue();
@@ -188,7 +204,7 @@ namespace DIALOGUE.Lang
         {
             string speaker = Expect(TokenType.Ident, "as a speaker name").Text;
             Expect(TokenType.Colon, "after speaker name");
-            var text = ParseInterpolatedString();
+            var text = ParseLineText();
 
             var stmt = new DialogueStmt { Speaker = speaker, Text = text };
             while (Check(TokenType.LBracket))
@@ -203,7 +219,7 @@ namespace DIALOGUE.Lang
         // A bare string with no "Speaker:" prefix - narration.
         private Stmt ParseNarration()
         {
-            var text = ParseInterpolatedString();
+            var text = ParseLineText();
             var stmt = new DialogueStmt { Speaker = null, Text = text };
             while (Check(TokenType.LBracket))
             {
@@ -237,6 +253,23 @@ namespace DIALOGUE.Lang
             return new VarAssignStmt { VarName = name, Op = op, Value = value };
         }
 
+        private Stmt ParseDefault()
+        {
+            Token keyword = Advance();
+            string name = Expect(TokenType.DollarIdent, "after 'default'").Text;
+            Expect(TokenType.Assign, $"after '${name}' in 'default'");
+            Expr value = ParseExpr();
+            return new DefaultStmt { VarName = name, Value = value, Line = keyword.Line, Column = keyword.Column };
+        }
+
+        private Stmt ParseBreak()
+        {
+            Token keyword = Advance();
+            if (loopDepth == 0)
+                throw new ParseError($"'break' only works inside 'while' or 'choice ... loop' (at {keyword.Line}:{keyword.Column})", keyword.Line, keyword.Column);
+            return new BreakStmt { Line = keyword.Line, Column = keyword.Column };
+        }
+
         private Stmt ParseIf()
         {
             Expect(TokenType.KwIf, "to start an if-statement");
@@ -258,17 +291,45 @@ namespace DIALOGUE.Lang
         // choice "Title" { => "Option" { ... } => "Option2" { ... } }
         private Stmt ParseChoice()
         {
-            Expect(TokenType.KwChoice, "to start a choice block");
+            Token keyword = Expect(TokenType.KwChoice, "to start a choice block");
             Expr title = ParseExpr(); // usually a string literal, but any expr is fine
+
+            bool loop = Check(TokenType.Ident) && Current.Text == "loop" && PeekAt(1).Type == TokenType.LBrace;
+            if (loop)
+                Advance();
             Expect(TokenType.LBrace, "to start choice options");
 
-            var stmt = new ChoiceStmt { Title = title };
-            while (Check(TokenType.Arrow))
+            var stmt = new ChoiceStmt { Title = title, Loop = loop, Line = keyword.Line, Column = keyword.Column };
+            if (loop)
+                loopDepth++;
+            try
             {
-                Advance();
-                Expr optionTitle = ParseExpr();
-                var block = ParseBlock();
-                stmt.Options.Add(new ChoiceOption { Title = optionTitle, Block = block });
+                while (!Check(TokenType.RBrace) && !Check(TokenType.Eof))
+                {
+                    int optionLine = Current.Line, optionColumn = Current.Column;
+                    bool once = Check(TokenType.Ident) && Current.Text == "once"
+                        && PeekAt(1).Type != TokenType.LParen && PeekAt(1).Type != TokenType.Dot;
+                    if (once)
+                        Advance();
+
+                    Expr condition = Check(TokenType.Arrow) ? null : ParseExpr();
+                    Expect(TokenType.Arrow, "before a choice option");
+                    Expr optionTitle = ParseExpr();
+                    var block = ParseBlock();
+                    stmt.Options.Add(new ChoiceOption
+                    {
+                        Once = once,
+                        OnceKey = once ? OnceKey(optionTitle, optionLine, optionColumn) : null,
+                        Condition = condition,
+                        Title = optionTitle,
+                        Block = block
+                    });
+                }
+            }
+            finally
+            {
+                if (loop)
+                    loopDepth--;
             }
 
             if (stmt.Options.Count == 0)
@@ -276,6 +337,65 @@ namespace DIALOGUE.Lang
 
             Expect(TokenType.RBrace, "to close choice block");
             return stmt;
+        }
+
+        private Stmt ParseRandom()
+        {
+            Token keyword = Advance();
+            RandomMode mode = keyword.Type == TokenType.KwShuffle ? RandomMode.Shuffle
+                : keyword.Type == TokenType.KwSequence ? RandomMode.Sequence
+                : RandomMode.Random;
+
+            string name = Check(TokenType.Ident) ? Advance().Text : null;
+            Expect(TokenType.LBrace, $"to start '{keyword.Text}' options");
+
+            var stmt = new RandomStmt
+            {
+                Mode = mode,
+                Line = keyword.Line,
+                Column = keyword.Column,
+                Key = StateKey(name != null ? $"{sourceName}_{name}" : $"{sourceName}_{keyword.Line}_{keyword.Column}")
+            };
+
+            while (!Check(TokenType.RBrace) && !Check(TokenType.Eof))
+            {
+                var option = new RandomOption { Line = Current.Line, Column = Current.Column };
+
+                if (Check(TokenType.Number) && PeekAt(1).Type == TokenType.Percent)
+                {
+                    if (mode != RandomMode.Random)
+                        throw Error($"Chances like '{Current.Text}%' only work in 'random', not in '{keyword.Text}' (at {Current.Line}:{Current.Column})");
+                    option.Chance = Advance().Number;
+                    Advance();
+                }
+
+                if (!Check(TokenType.Arrow))
+                    option.Condition = ParseExpr();
+                Expect(TokenType.Arrow, $"before a '{keyword.Text}' option");
+                option.Block = ParseBlock();
+                stmt.Options.Add(option);
+            }
+
+            if (stmt.Options.Count == 0)
+                throw Error($"'{keyword.Text}' block at {Current.Line}:{Current.Column} has no '=>' options");
+
+            Expect(TokenType.RBrace, $"to close '{keyword.Text}' block");
+            return stmt;
+        }
+
+        private string OnceKey(Expr title, int line, int column)
+        {
+            if (title is InterpolatedStringExpr text && text.Parts.TrueForAll(p => p is string))
+                return StateKey($"{sourceName}_once_{string.Concat(text.Parts)}");
+            return StateKey($"{sourceName}_once_{line}_{column}");
+        }
+
+        private static string StateKey(string raw)
+        {
+            var sb = new System.Text.StringBuilder(raw.Length);
+            foreach (char c in raw)
+                sb.Append(char.IsLetterOrDigit(c) || c == '_' ? c : '_');
+            return sb.ToString();
         }
 
         // func Name(param1, param2) { ... }
@@ -296,6 +416,8 @@ namespace DIALOGUE.Lang
             Expect(TokenType.RParen, "to close parameter list");
 
             funcDepth++;
+            int outerLoopDepth = loopDepth;
+            loopDepth = 0;
             try
             {
                 stmt.Body = ParseBlock();
@@ -303,6 +425,7 @@ namespace DIALOGUE.Lang
             finally
             {
                 funcDepth--;
+                loopDepth = outerLoopDepth;
             }
             return stmt;
         }
@@ -322,7 +445,16 @@ namespace DIALOGUE.Lang
         {
             Expect(TokenType.KwWhile, "to start a while-loop");
             Expr condition = ParseExpr();
-            var body = ParseBlock();
+            List<Stmt> body;
+            loopDepth++;
+            try
+            {
+                body = ParseBlock();
+            }
+            finally
+            {
+                loopDepth--;
+            }
             return new WhileStmt { Condition = condition, Body = body };
         }
 
@@ -378,6 +510,19 @@ namespace DIALOGUE.Lang
 
         // ----------------- interpolated strings -----------------
 
+        private InterpolatedStringExpr ParseLineText()
+        {
+            var result = ParseInterpolatedString();
+            while (Check(TokenType.Plus))
+            {
+                Advance();
+                if (!Check(TokenType.StringStart))
+                    throw Error($"Expected a string after '+' at {Current.Line}:{Current.Column}");
+                result.Parts.AddRange(ParseInterpolatedString().Parts);
+            }
+            return result;
+        }
+
         private InterpolatedStringExpr ParseInterpolatedString()
         {
             Expect(TokenType.StringStart, "to start a string");
@@ -385,23 +530,91 @@ namespace DIALOGUE.Lang
 
             while (!Check(TokenType.StringEnd))
             {
-                if (Check(TokenType.StringText))
-                {
-                    result.Parts.Add(Advance().Text);
-                }
-                else if (Check(TokenType.InterpStart))
-                {
-                    Advance();
-                    result.Parts.Add(ParseInterpolationContent());
-                    Expect(TokenType.InterpEnd, "to close {expression} in string");
-                }
-                else
-                {
+                if (!TryParseStringPart(result))
                     throw Error($"Unexpected token {Current.Type} inside string at {Current.Line}:{Current.Column}");
-                }
             }
             Expect(TokenType.StringEnd, "to close string");
             return result;
+        }
+
+        private bool TryParseStringPart(InterpolatedStringExpr target)
+        {
+            if (Check(TokenType.StringText))
+            {
+                target.Parts.Add(Advance().Text);
+                return true;
+            }
+
+            if (Check(TokenType.InterpStart))
+            {
+                Advance();
+                target.Parts.Add(ParseInterpolationContent());
+                Expect(TokenType.InterpEnd, "to close {expression} in string");
+                return true;
+            }
+
+            if (Check(TokenType.AltStart))
+            {
+                target.Parts.Add(ParseAlternatives());
+                return true;
+            }
+
+            return false;
+        }
+
+        private AlternativesExpr ParseAlternatives()
+        {
+            Token start = Advance();
+            var result = new AlternativesExpr
+            {
+                Mode = start.Text == "&" ? RandomMode.Shuffle : start.Text == ">" ? RandomMode.Sequence : RandomMode.Random,
+                Line = start.Line,
+                Column = start.Column
+            };
+
+            var current = new InterpolatedStringExpr();
+            while (true)
+            {
+                if (TryParseStringPart(current))
+                    continue;
+
+                if (Match(TokenType.AltSep))
+                {
+                    result.Options.Add(current);
+                    current = new InterpolatedStringExpr();
+                    continue;
+                }
+
+                if (Match(TokenType.AltEnd))
+                {
+                    result.Options.Add(current);
+                    break;
+                }
+
+                throw Error($"Unexpected token {Current.Type} inside {{{start.Text}...}} at {Current.Line}:{Current.Column}");
+            }
+
+            result.Key = StateKey($"{sourceName}_{result.Mode}_{Fingerprint(result)}");
+            return result;
+        }
+
+        private static string Fingerprint(AlternativesExpr alternatives)
+        {
+            var sb = new System.Text.StringBuilder();
+            foreach (InterpolatedStringExpr option in alternatives.Options)
+            {
+                foreach (object part in option.Parts)
+                    sb.Append(part is string s ? s : "{}");
+                sb.Append('|');
+            }
+
+            uint hash = 2166136261;
+            foreach (char c in sb.ToString())
+            {
+                hash ^= c;
+                hash *= 16777619;
+            }
+            return hash.ToString("x8");
         }
 
         // Decides what a {...} chunk inside a string actually is:
@@ -435,7 +648,19 @@ namespace DIALOGUE.Lang
         // ----------------- expressions (precedence climbing) -----------------
         // or > and > equality > comparison > additive > multiplicative > unary > primary
 
-        private Expr ParseExpr() => ParseOr();
+        private Expr ParseExpr() => ParseConditional();
+
+        private Expr ParseConditional()
+        {
+            Expr condition = ParseOr();
+            if (!Match(TokenType.Question))
+                return condition;
+
+            Expr whenTrue = ParseConditional();
+            Expect(TokenType.Colon, "between the branches of '? :'");
+            Expr whenFalse = ParseConditional();
+            return new ConditionalExpr(condition, whenTrue, whenFalse) { Line = condition.Line, Column = condition.Column };
+        }
 
         private Expr ParseOr()
         {

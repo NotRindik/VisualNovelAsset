@@ -168,7 +168,7 @@ namespace DIALOGUE
         {
             try
             {
-                return Parser.ParseSource(source);
+                return Parser.ParseSource(source, sourceName);
             }
             catch (LexError ex)
             {

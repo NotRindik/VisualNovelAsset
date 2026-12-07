@@ -13,7 +13,7 @@ namespace DIALOGUE.Lang
     /// </summary>
     public class Lexer
     {
-        private enum ModeKind { Code, InString, InInterpolation }
+        private enum ModeKind { Code, InString, InInterpolation, InAlternatives }
 
         private struct Frame
         {
@@ -32,6 +32,9 @@ namespace DIALOGUE.Lang
             { "return", TokenType.KwReturn },
             { "true", TokenType.KwTrue },
             { "false", TokenType.KwFalse },
+            { "random", TokenType.KwRandom },
+            { "shuffle", TokenType.KwShuffle },
+            { "sequence", TokenType.KwSequence },
         };
 
         private readonly string source;
@@ -79,6 +82,12 @@ namespace DIALOGUE.Lang
 
         private Token NextToken()
         {
+            if (hasPendingToken)
+            {
+                hasPendingToken = false;
+                return pendingToken;
+            }
+
             // A previous call may have had to flush buffered string text before it could
             // emit the delimiter that triggered the flush (closing '"' or opening '{').
             // Emit that buffered delimiter first, without re-scanning anything.
@@ -94,7 +103,7 @@ namespace DIALOGUE.Lang
             }
 
             Frame top = modeStack.Peek();
-            if (top.Kind == ModeKind.InString)
+            if (top.Kind == ModeKind.InString || top.Kind == ModeKind.InAlternatives)
                 return NextStringToken();
 
             return NextCodeToken();
@@ -195,6 +204,8 @@ namespace DIALOGUE.Lang
                 case '<': Advance(); return Make(TokenType.Less, "<", sLine, sCol);
                 case '>': Advance(); return Make(TokenType.Greater, ">", sLine, sCol);
                 case '!': Advance(); return Make(TokenType.Bang, "!", sLine, sCol);
+                case '%': Advance(); return Make(TokenType.Percent, "%", sLine, sCol);
+                case '?': Advance(); return Make(TokenType.Question, "?", sLine, sCol);
             }
 
             throw new LexError($"Unexpected character '{c}' at {sLine}:{sCol}", sLine, sCol);
@@ -222,6 +233,8 @@ namespace DIALOGUE.Lang
                         case '"': sb.Append('"'); break;
                         case '\\': sb.Append('\\'); break;
                         case '{': sb.Append('{'); break;
+                        case '}': sb.Append('}'); break;
+                        case '|': sb.Append('|'); break;
                         case 'n': sb.Append('\n'); break;
                         case 't': sb.Append('\t'); break;
                         default:
@@ -232,6 +245,30 @@ namespace DIALOGUE.Lang
                     }
                     Advance();
                     continue;
+                }
+
+                bool inAlternatives = modeStack.Peek().Kind == ModeKind.InAlternatives;
+
+                if (inAlternatives && (c == '|' || c == '}'))
+                {
+                    int cLine = line, cCol = col;
+                    Advance();
+                    if (c == '}')
+                        modeStack.Pop();
+                    return EmitAfterText(sb, Make(c == '|' ? TokenType.AltSep : TokenType.AltEnd, c.ToString(), cLine, cCol), sLine, sCol);
+                }
+
+                if (inAlternatives && c == '"')
+                    throw new LexError($"Alternatives opened before {line}:{col} aren't closed - add '}}' before the end of the string", line, col);
+
+                if (c == '{' && (Peek() == '~' || Peek() == '&' || Peek() == '>'))
+                {
+                    int cLine = line, cCol = col;
+                    char kind = Peek();
+                    Advance();
+                    Advance();
+                    modeStack.Push(new Frame { Kind = ModeKind.InAlternatives });
+                    return EmitAfterText(sb, Make(TokenType.AltStart, kind.ToString(), cLine, cCol), sLine, sCol);
                 }
 
                 if (c == '"')
@@ -274,6 +311,19 @@ namespace DIALOGUE.Lang
         // interpolation can require emitting TWO tokens (flush text, then the delimiter) ---
         private bool pendingStringEnd, pendingInterpStart;
         private int pendingStringEndLine, pendingStringEndCol, pendingInterpStartLine, pendingInterpStartCol;
+
+        private Token pendingToken;
+        private bool hasPendingToken;
+
+        private Token EmitAfterText(StringBuilder sb, Token delimiter, int sLine, int sCol)
+        {
+            if (sb.Length == 0)
+                return delimiter;
+
+            pendingToken = delimiter;
+            hasPendingToken = true;
+            return Make(TokenType.StringText, sb.ToString(), sLine, sCol);
+        }
 
         private void ReplaceTop(Frame updated)
         {

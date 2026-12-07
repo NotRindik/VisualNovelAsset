@@ -141,6 +141,11 @@ namespace DIALOGUE.EditorTools
                 items.Add(Keyword("else", $"else {{\n{i}    {c}\n{i}}}"));
                 items.Add(Keyword("while", $"while {c} {{\n{i}    \n{i}}}"));
                 items.Add(Keyword("choice", $"choice \"{c}\" {{\n{i}    => \"\" {{\n{i}        \n{i}    }}\n{i}}}"));
+                items.Add(Keyword("random", $"random {{\n{i}    => {{\n{i}        {c}\n{i}    }}\n{i}}}"));
+                items.Add(Keyword("shuffle", $"shuffle {{\n{i}    => {{\n{i}        {c}\n{i}    }}\n{i}}}"));
+                items.Add(Keyword("sequence", $"sequence {{\n{i}    => {{\n{i}        {c}\n{i}    }}\n{i}}}"));
+                items.Add(Keyword("default", $"default ${c} = "));
+                items.Add(Keyword("break", "break"));
                 items.Add(Keyword("func", $"func {c}() {{\n{i}    \n{i}}}"));
                 items.Add(Keyword("import", $"import \"{c}\"", retrigger: true));
                 items.Add(Keyword("return", "return "));

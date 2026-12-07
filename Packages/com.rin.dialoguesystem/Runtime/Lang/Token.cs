@@ -31,8 +31,14 @@ namespace DIALOGUE.Lang
         EqEq, NotEq,
         Less, Greater, LessEq, GreaterEq,
         AndAnd, OrOr, Bang,
+        Percent,
+        Question,
+        AltStart,
+        AltSep,
+        AltEnd,
 
         KwIf, KwElse, KwChoice, KwFunc, KwWhile, KwImport, KwReturn, KwTrue, KwFalse,
+        KwRandom, KwShuffle, KwSequence,
 
         Eof
     }

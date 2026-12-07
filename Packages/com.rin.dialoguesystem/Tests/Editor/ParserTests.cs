@@ -24,6 +24,32 @@ namespace DIALOGUE.Tests
         }
 
         [Test]
+        public void DialogueTextConcatenatesAcrossLines()
+        {
+            var line = (DialogueStmt)Parser.ParseSource("Beth: \"Я была \"\n    + \"{$state}\"\n    + \" живой\" [wait(1)]")[0];
+            Assert.AreEqual("Beth", line.Speaker);
+            Assert.AreEqual(3, line.Text.Parts.Count);
+            Assert.AreEqual("Я была ", line.Text.Parts[0]);
+            Assert.IsInstanceOf<VarExpr>(line.Text.Parts[1]);
+            Assert.AreEqual(" живой", line.Text.Parts[2]);
+            Assert.AreEqual(1, line.InlineCommands.Count);
+        }
+
+        [Test]
+        public void NarrationConcatenates()
+        {
+            var line = (DialogueStmt)Parser.ParseSource("\"a\" + \"b\"")[0];
+            Assert.IsNull(line.Speaker);
+            Assert.AreEqual(new object[] { "a", "b" }, line.Text.Parts.ToArray());
+        }
+
+        [Test]
+        public void PlusWithoutStringInLineIsRejected()
+        {
+            Assert.Throws<ParseError>(() => Parser.ParseSource("Beth: \"a\" + $x"));
+        }
+
+        [Test]
         public void OldArrowIsRejected()
         {
             Assert.Throws<ParseError>(() => Parser.ParseSource("choice \"T\" { -> \"A\" { } }"));
@@ -55,6 +81,113 @@ namespace DIALOGUE.Tests
         {
             var error = Assert.Throws<LexError>(() => new Lexer("narrator: \"open").Tokenize());
             Assert.AreEqual(1, error.Line);
+        }
+
+        [Test]
+        public void ChoiceOptionConditionParses()
+        {
+            var choice = (ChoiceStmt)Parser.ParseSource("choice \"\" { HasItem(\"key\") => \"Give\" { } $gold >= 10 => \"Buy\" { } => \"Leave\" { } }")[0];
+            Assert.AreEqual(3, choice.Options.Count);
+            Assert.IsInstanceOf<CallExpr>(choice.Options[0].Condition);
+            Assert.IsInstanceOf<BinaryExpr>(choice.Options[1].Condition);
+            Assert.IsNull(choice.Options[2].Condition);
+        }
+
+        [Test]
+        public void RandomOptionsParseChanceAndCondition()
+        {
+            var block = (RandomStmt)Parser.ParseSource("random { 30% $night => { } 20% => { } $day => { } => { } }")[0];
+            Assert.AreEqual(RandomMode.Random, block.Mode);
+            Assert.AreEqual(30, block.Options[0].Chance);
+            Assert.IsInstanceOf<VarExpr>(block.Options[0].Condition);
+            Assert.AreEqual(20, block.Options[1].Chance);
+            Assert.IsNull(block.Options[1].Condition);
+            Assert.IsNull(block.Options[2].Chance);
+            Assert.IsNull(block.Options[3].Chance);
+        }
+
+        [Test]
+        public void ChanceOutsideRandomIsRejected()
+        {
+            Assert.Throws<ParseError>(() => Parser.ParseSource("shuffle { 50% => { } }"));
+            Assert.Throws<ParseError>(() => Parser.ParseSource("sequence { 50% => { } }"));
+            Assert.Throws<ParseError>(() => Parser.ParseSource("choice \"\" { 50% => \"A\" { } }"));
+        }
+
+        [Test]
+        public void RandomKeyUsesSourceAndNameOrPosition()
+        {
+            var named = (RandomStmt)Parser.ParseSource("sequence intro { => { } }", "Scrapper.Talk")[0];
+            var unnamed = (RandomStmt)Parser.ParseSource("\n  random { => { } }", "Scrapper")[0];
+            Assert.AreEqual("Scrapper_Talk_intro", named.Key);
+            Assert.AreEqual("Scrapper_2_3", unnamed.Key);
+        }
+
+        [Test]
+        public void DefaultParsesAndIsAllowedInHeaders()
+        {
+            var stmt = (DefaultStmt)Parser.ParseSource("default $met = false")[0];
+            Assert.AreEqual("met", stmt.VarName);
+            Assert.DoesNotThrow(() => Parser.ParseImportFile("default $gold = 0\nfunc F() { }"));
+        }
+
+        [Test]
+        public void DefaultLoopOnceAndBreakStayUsableAsNames()
+        {
+            Assert.DoesNotThrow(() => Parser.ParseSource("loop: \"a\"\nonce(1)\ndefault()\nbreak: \"b\""));
+        }
+
+        [Test]
+        public void BreakOutsideLoopIsRejected()
+        {
+            Assert.Throws<ParseError>(() => Parser.ParseSource("break"));
+            Assert.Throws<ParseError>(() => Parser.ParseSource("choice \"\" { => \"A\" { break } }"));
+            Assert.Throws<ParseError>(() => Parser.ParseSource("while true { func F() { break } }"));
+        }
+
+        [Test]
+        public void LoopChoiceWithOnceOptionsParses()
+        {
+            var choice = (ChoiceStmt)Parser.ParseSource("choice \"\" loop { once => \"Про отца\" { } once $a => \"B\" { } => \"Уйти\" { break } }", "Scrapper")[0];
+            Assert.IsTrue(choice.Loop);
+            Assert.IsTrue(choice.Options[0].Once);
+            Assert.AreEqual("Scrapper_once_Про_отца", choice.Options[0].OnceKey);
+            Assert.IsInstanceOf<VarExpr>(choice.Options[1].Condition);
+            Assert.IsFalse(choice.Options[2].Once);
+        }
+
+        [Test]
+        public void ConditionalParses()
+        {
+            var stmt = (VarAssignStmt)Parser.ParseSource("$x = $a > 1 ? \"big\" : $b ? \"b\" : \"none\"")[0];
+            var conditional = (ConditionalExpr)stmt.Value;
+            Assert.IsInstanceOf<BinaryExpr>(conditional.Condition);
+            Assert.IsInstanceOf<ConditionalExpr>(conditional.WhenFalse);
+        }
+
+        [Test]
+        public void AlternativesParse()
+        {
+            var line = (DialogueStmt)Parser.ParseSource("narrator: \"Эй, {~Ну|Чего {$n}|}?\"")[0];
+            var alternatives = (AlternativesExpr)line.Text.Parts[1];
+            Assert.AreEqual(RandomMode.Random, alternatives.Mode);
+            Assert.AreEqual(3, alternatives.Options.Count);
+            Assert.IsInstanceOf<VarExpr>(alternatives.Options[1].Parts[1]);
+            Assert.AreEqual(0, alternatives.Options[2].Parts.Count);
+            Assert.AreEqual("?", line.Text.Parts[2]);
+        }
+
+        [Test]
+        public void PipeOutsideAlternativesIsPlainText()
+        {
+            var line = (DialogueStmt)Parser.ParseSource("narrator: \"a | b \\| c\"")[0];
+            Assert.AreEqual("a | b | c", line.Text.Parts[0]);
+        }
+
+        [Test]
+        public void UnclosedAlternativesAreRejected()
+        {
+            Assert.Throws<LexError>(() => Parser.ParseSource("narrator: \"{~a|b\""));
         }
 
         [Test]

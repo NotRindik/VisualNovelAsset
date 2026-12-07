@@ -47,7 +47,8 @@ namespace DIALOGUE.EditorTools
     {
         public static readonly HashSet<string> Keywords = new HashSet<string>
         {
-            "if", "else", "choice", "func", "while", "import", "return"
+            "if", "else", "choice", "func", "while", "import", "return", "random", "shuffle", "sequence",
+            "default", "break", "loop", "once"
         };
 
         public static readonly HashSet<string> Literals = new HashSet<string> { "true", "false" };
@@ -60,6 +61,7 @@ namespace DIALOGUE.EditorTools
             public int Depth;
             public bool ImportPath;
             public bool Fresh;
+            public bool Alternatives;
         }
 
         public static List<DlgSpan> Highlight(string text)
@@ -140,10 +142,29 @@ namespace DIALOGUE.EditorTools
                         continue;
                     }
 
+                    if (top.Alternatives && (sc == '|' || sc == '}'))
+                    {
+                        Add(i, 1, DlgTokenKind.InterpolationBrace);
+                        if (sc == '}')
+                            stack.Pop();
+                        i++;
+                        continue;
+                    }
+
+                    if (sc == '{' && !top.ImportPath && i + 1 < n && (text[i + 1] == '~' || text[i + 1] == '&' || text[i + 1] == '>'))
+                    {
+                        Add(i, 2, DlgTokenKind.InterpolationBrace);
+                        stack.Push(new Frame { Mode = Mode.String, Alternatives = true });
+                        i += 2;
+                        continue;
+                    }
+
                     if (sc == '"')
                     {
                         Add(i, 1, DlgTokenKind.String);
                         stack.Pop();
+                        if (top.Alternatives && stack.Count > 1 && stack.Peek().Mode == Mode.String)
+                            stack.Pop();
                         i++;
                         continue;
                     }

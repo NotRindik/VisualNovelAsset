@@ -86,6 +86,9 @@ namespace COMMANDS
 
         public CoroutineWrapper Execute(string commandName, params string[] args) => ExecuteFor(null, commandName, args);
 
+        public bool HasCommand(string commandName) =>
+            dataBase != null && commandName.IndexOf(SUB_COMMAND_IDENTIFIER) < 0 && dataBase.HasCommand(commandName);
+
         public CoroutineWrapper ExecuteFor(object owner, string commandName, params string[] args)
         {
             if (commandName.Contains(SUB_COMMAND_IDENTIFIER))

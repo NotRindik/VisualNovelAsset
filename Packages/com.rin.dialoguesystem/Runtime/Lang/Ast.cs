@@ -58,6 +58,21 @@ namespace DIALOGUE.Lang
         public List<object> Parts = new List<object>();
     }
 
+    public class ConditionalExpr : Expr
+    {
+        public Expr Condition;
+        public Expr WhenTrue;
+        public Expr WhenFalse;
+        public ConditionalExpr(Expr condition, Expr whenTrue, Expr whenFalse) { Condition = condition; WhenTrue = whenTrue; WhenFalse = whenFalse; }
+    }
+
+    public class AlternativesExpr : Expr
+    {
+        public RandomMode Mode;
+        public string Key;
+        public List<InterpolatedStringExpr> Options = new List<InterpolatedStringExpr>();
+    }
+
     // A bare inline tag with no parens, e.g. {c} or {wa 0.5} - NOT a value to
     // interpolate, but a print-control marker for the text-reveal system
     // (TextArchitect). Distinguished from a call at parse time: an identifier
@@ -107,14 +122,51 @@ namespace DIALOGUE.Lang
 
     public class ChoiceOption
     {
+        public bool Once;
+        public string OnceKey;
+        public Expr Condition;
         public Expr Title;
         public List<Stmt> Block;
     }
 
     public class ChoiceStmt : Stmt
     {
+        public bool Loop;
         public Expr Title;
         public List<ChoiceOption> Options = new List<ChoiceOption>();
+    }
+
+    public class DefaultStmt : Stmt
+    {
+        public string VarName;
+        public Expr Value;
+    }
+
+    public class BreakStmt : Stmt
+    {
+    }
+
+    public class OnceMarkStmt : Stmt
+    {
+        public string Key;
+    }
+
+    public enum RandomMode { Random, Shuffle, Sequence }
+
+    public class RandomOption
+    {
+        public Expr Condition;
+        public double? Chance;
+        public List<Stmt> Block;
+        public int Line;
+        public int Column;
+    }
+
+    public class RandomStmt : Stmt
+    {
+        public RandomMode Mode;
+        public string Key;
+        public List<RandomOption> Options = new List<RandomOption>();
     }
 
     public class FuncDeclStmt : Stmt
