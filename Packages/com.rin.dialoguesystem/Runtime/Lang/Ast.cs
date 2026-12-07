@@ -103,6 +103,16 @@ namespace DIALOGUE.Lang
         public string Speaker;                 // null/empty for narration with no speaker
         public InterpolatedStringExpr Text;
         public List<CallExpr> InlineCommands = new List<CallExpr>(); // the [Cmd(args)] tail
+        public LineTags Tags = new LineTags();
+    }
+
+    public class LineTags
+    {
+        public string Id;
+        public List<string> Flags = new List<string>();
+        public int EndLine;
+        public int EndColumn;
+        public bool Has(string flag) => Flags.Contains(flag);
     }
 
     // ~ $var = expr   /  ~ $var += expr  etc.
@@ -126,6 +136,7 @@ namespace DIALOGUE.Lang
         public string OnceKey;
         public Expr Condition;
         public Expr Title;
+        public LineTags Tags = new LineTags();
         public List<Stmt> Block;
     }
 
@@ -133,6 +144,7 @@ namespace DIALOGUE.Lang
     {
         public bool Loop;
         public Expr Title;
+        public LineTags TitleTags = new LineTags();
         public List<ChoiceOption> Options = new List<ChoiceOption>();
     }
 

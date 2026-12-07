@@ -40,6 +40,8 @@ namespace DIALOGUE
         public bool isWaitingOnAutoTimer { get; private set; } = false;
         public bool isWaitingOnUserInput { get; private set; } = false;
         public bool isWaitingOnChoice { get; private set; } = false;
+        public DialogueStmt CurrentLine { get; private set; }
+        public ChoiceStmt CurrentChoice { get; private set; }
 
         private IDialogueView view => viewProvider?.Invoke();
         private IChoiceView choiceView => choiceViewProvider?.Invoke();
@@ -254,6 +256,7 @@ namespace DIALOGUE
         private IEnumerator ExecuteDialogueStmt(DialogueStmt stmt)
         {
             IDialogueView currentView = view;
+            CurrentLine = stmt;
             string speaker = ResolveSpeaker(stmt.Speaker, out bool isNarrator);
 
             if (currentView == null)
@@ -325,6 +328,7 @@ namespace DIALOGUE
             {
                 int result = -1;
                 isWaitingOnChoice = true;
+                CurrentChoice = stmt;
                 currentChoiceView.ShowChoice(title, options, index => result = index);
 
                 while (result < 0)

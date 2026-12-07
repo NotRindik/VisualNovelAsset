@@ -162,6 +162,14 @@ namespace DIALOGUE.Lang
             if (char.IsLetter(c) || c == '_')
                 return ReadIdentOrKeyword(sLine, sCol);
 
+            if (c == '@')
+            {
+                Advance();
+                if (!char.IsLetterOrDigit(Current) && Current != '_')
+                    throw new LexError($"Expected a tag name after '@' at {sLine}:{sCol}", sLine, sCol);
+                return Make(TokenType.Tag, ReadRawIdent(), sLine, sCol);
+            }
+
             if (c == '$')
             {
                 Advance();
@@ -273,6 +281,7 @@ namespace DIALOGUE.Lang
 
                 if (c == '"')
                 {
+                    int qLine = line, qCol = col;
                     Advance();
                     modeStack.Pop(); // leave InString
                     if (sb.Length > 0)
@@ -281,11 +290,11 @@ namespace DIALOGUE.Lang
                         // The StringEnd token itself is returned on the *next* NextToken() call,
                         // so we rewind one "logical" step by pushing state via a pending-end flag.
                         pendingStringEnd = true;
-                        pendingStringEndLine = sLine;
-                        pendingStringEndCol = sCol;
+                        pendingStringEndLine = qLine;
+                        pendingStringEndCol = qCol;
                         return Make(TokenType.StringText, sb.ToString(), sLine, sCol);
                     }
-                    return Make(TokenType.StringEnd, "\"", sLine, sCol);
+                    return Make(TokenType.StringEnd, "\"", qLine, qCol);
                 }
 
                 if (c == '{')

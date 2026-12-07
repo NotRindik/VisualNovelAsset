@@ -481,6 +481,7 @@ namespace DIALOGUE.EditorTools
             if (!hasFile || editor == null)
                 return;
 
+            AssignLineIds();
             string text = editor.text;
             string output = usesCrlf ? text.Replace("\n", "\r\n") : text;
 
@@ -499,6 +500,14 @@ namespace DIALOGUE.EditorTools
             lastWriteTime = File.GetLastWriteTimeUtc(currentPath);
             AssetDatabase.ImportAsset(currentPath);
             UpdateChrome();
+        }
+
+        private void AssignLineIds()
+        {
+            var taken = DlgLineIds.ProjectIds(currentPath);
+            DlgLineIds.AddIds(editor.text, taken);
+            if (DlgLineIds.TryAssign(editor.text, DlgLineIds.IsHeaderPath(currentPath), taken, out string result, out int added, out var inserted) && added > 0)
+                editor.ApplyEdit(result, index => DlgLineIds.MapIndex(index, inserted));
         }
 
         public override void SaveChanges()

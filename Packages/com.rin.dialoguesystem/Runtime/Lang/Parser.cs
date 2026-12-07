@@ -25,6 +25,8 @@ namespace DIALOGUE.Lang
         private int pos;
         private readonly bool restrictedTopLevel;
         private readonly string sourceName;
+        private readonly HashSet<string> lineIds = new HashSet<string>();
+        public static readonly HashSet<string> KnownFlags = new HashSet<string> { "plain" };
         private int funcDepth;
         private int loopDepth;
 
@@ -213,6 +215,7 @@ namespace DIALOGUE.Lang
                 stmt.InlineCommands.Add(ParseCallExprFromIdent());
                 Expect(TokenType.RBracket, "to close inline command");
             }
+            stmt.Tags = ParseLineTags(text);
             return stmt;
         }
 
@@ -227,6 +230,7 @@ namespace DIALOGUE.Lang
                 stmt.InlineCommands.Add(ParseCallExprFromIdent());
                 Expect(TokenType.RBracket, "to close inline command");
             }
+            stmt.Tags = ParseLineTags(text);
             return stmt;
         }
         
@@ -293,13 +297,14 @@ namespace DIALOGUE.Lang
         {
             Token keyword = Expect(TokenType.KwChoice, "to start a choice block");
             Expr title = ParseExpr(); // usually a string literal, but any expr is fine
+            LineTags titleTags = ParseLineTags(title);
 
             bool loop = Check(TokenType.Ident) && Current.Text == "loop" && PeekAt(1).Type == TokenType.LBrace;
             if (loop)
                 Advance();
             Expect(TokenType.LBrace, "to start choice options");
 
-            var stmt = new ChoiceStmt { Title = title, Loop = loop, Line = keyword.Line, Column = keyword.Column };
+            var stmt = new ChoiceStmt { Title = title, TitleTags = titleTags, Loop = loop, Line = keyword.Line, Column = keyword.Column };
             if (loop)
                 loopDepth++;
             try
@@ -315,13 +320,15 @@ namespace DIALOGUE.Lang
                     Expr condition = Check(TokenType.Arrow) ? null : ParseExpr();
                     Expect(TokenType.Arrow, "before a choice option");
                     Expr optionTitle = ParseExpr();
+                    LineTags optionTags = ParseLineTags(optionTitle);
                     var block = ParseBlock();
                     stmt.Options.Add(new ChoiceOption
                     {
                         Once = once,
-                        OnceKey = once ? OnceKey(optionTitle, optionLine, optionColumn) : null,
+                        OnceKey = once ? OnceKey(optionTitle, optionTags, optionLine, optionColumn) : null,
                         Condition = condition,
                         Title = optionTitle,
+                        Tags = optionTags,
                         Block = block
                     });
                 }
@@ -383,8 +390,69 @@ namespace DIALOGUE.Lang
             return stmt;
         }
 
-        private string OnceKey(Expr title, int line, int column)
+        private LineTags ParseLineTags(Expr text)
         {
+            var tags = new LineTags();
+            while (Check(TokenType.Tag))
+            {
+                Token tag = Advance();
+                if (KnownFlags.Contains(tag.Text))
+                {
+                    if (!tags.Flags.Contains(tag.Text))
+                        tags.Flags.Add(tag.Text);
+                    continue;
+                }
+
+                if (tags.Id != null)
+                    throw Error($"Line has two ids '@{tags.Id}' and '@{tag.Text}' at {tag.Line}:{tag.Column}");
+                if (!lineIds.Add(tag.Text))
+                    throw Error($"Line id '@{tag.Text}' is used twice in this file (at {tag.Line}:{tag.Column})");
+                tags.Id = tag.Text;
+            }
+
+            if (pos > 0)
+            {
+                Token last = tokens[pos - 1];
+                tags.EndLine = last.Line;
+                tags.EndColumn = last.Column + RawLength(last);
+            }
+
+            if (tags.Id != null)
+            {
+                int index = 0;
+                RekeyAlternatives(text, tags.Id, ref index);
+            }
+            return tags;
+        }
+
+        private static int RawLength(Token token) => token.Type switch
+        {
+            TokenType.Tag => token.Text.Length + 1,
+            TokenType.DollarIdent => token.Text.Length + 1,
+            TokenType.StringEnd => 1,
+            _ => string.IsNullOrEmpty(token.Text) ? 1 : token.Text.Length
+        };
+
+        private static void RekeyAlternatives(object node, string id, ref int index)
+        {
+            switch (node)
+            {
+                case InterpolatedStringExpr text:
+                    foreach (object part in text.Parts)
+                        RekeyAlternatives(part, id, ref index);
+                    break;
+                case AlternativesExpr alternatives:
+                    alternatives.Key = StateKey($"alt_{id}_{index++}");
+                    foreach (InterpolatedStringExpr option in alternatives.Options)
+                        RekeyAlternatives(option, id, ref index);
+                    break;
+            }
+        }
+
+        private string OnceKey(Expr title, LineTags tags, int line, int column)
+        {
+            if (tags.Id != null)
+                return StateKey($"once_{tags.Id}");
             if (title is InterpolatedStringExpr text && text.Parts.TrueForAll(p => p is string))
                 return StateKey($"{sourceName}_once_{string.Concat(text.Parts)}");
             return StateKey($"{sourceName}_once_{line}_{column}");

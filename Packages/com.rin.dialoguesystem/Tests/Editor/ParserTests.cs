@@ -191,6 +191,62 @@ namespace DIALOGUE.Tests
         }
 
         [Test]
+        public void LineTagsGiveIdAndFlags()
+        {
+            var line = (DialogueStmt)Parser.ParseSource("Scrapper: \"Беги!\" [wait(1)] @plain @k3f9x")[0];
+            Assert.AreEqual("k3f9x", line.Tags.Id);
+            Assert.IsTrue(line.Tags.Has("plain"));
+            Assert.AreEqual(1, line.InlineCommands.Count);
+        }
+
+        [Test]
+        public void LineWithoutTagsHasNoId()
+        {
+            var line = (DialogueStmt)Parser.ParseSource("\"просто текст\"")[0];
+            Assert.IsNull(line.Tags.Id);
+            Assert.AreEqual(0, line.Tags.Flags.Count);
+        }
+
+        [Test]
+        public void TwoIdsOnOneLineAreRejected()
+        {
+            Assert.Throws<ParseError>(() => Parser.ParseSource("narrator: \"a\" @aa1 @bb2"));
+        }
+
+        [Test]
+        public void DuplicateIdInFileIsRejected()
+        {
+            Assert.Throws<ParseError>(() => Parser.ParseSource("narrator: \"a\" @aa1\nnarrator: \"b\" @aa1"));
+        }
+
+        [Test]
+        public void TaggedLineIsFollowedByNextStatement()
+        {
+            var stmts = Parser.ParseSource("narrator: \"a\" @aa1\nplain: \"b\"");
+            Assert.AreEqual(2, stmts.Count);
+            Assert.AreEqual("plain", ((DialogueStmt)stmts[1]).Speaker);
+        }
+
+        [Test]
+        public void ChoiceTagsAreParsed()
+        {
+            var choice = (ChoiceStmt)Parser.ParseSource("choice \"Идёшь?\" @t1 loop { once => \"Да\" @o1 { } => \"Нет\" { break } }")[0];
+            Assert.IsTrue(choice.Loop);
+            Assert.AreEqual("t1", choice.TitleTags.Id);
+            Assert.AreEqual("o1", choice.Options[0].Tags.Id);
+            Assert.AreEqual("once_o1", choice.Options[0].OnceKey);
+            Assert.IsNull(choice.Options[1].Tags.Id);
+        }
+
+        [Test]
+        public void AlternativesInTaggedLineAreKeyedById()
+        {
+            var line = (DialogueStmt)Parser.ParseSource("narrator: \"{&a|b} и {>c|d}\" @ln1", "file")[0];
+            Assert.AreEqual("alt_ln1_0", ((AlternativesExpr)line.Text.Parts[0]).Key);
+            Assert.AreEqual("alt_ln1_1", ((AlternativesExpr)line.Text.Parts[2]).Key);
+        }
+
+        [Test]
         public void CallsCarryPositions()
         {
             var stmt = (ExpressionStmt)Parser.ParseSource("\n  Foo(1), Bar.Baz()!")[0];

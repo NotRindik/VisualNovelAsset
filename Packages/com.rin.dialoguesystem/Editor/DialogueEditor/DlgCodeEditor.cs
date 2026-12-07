@@ -375,6 +375,23 @@ namespace DIALOGUE.EditorTools
             AfterTextChanged();
         }
 
+        public void ApplyEdit(string next, Func<int, int> mapIndex)
+        {
+            if (next == null || next == field.value)
+                return;
+
+            PushUndo(CurrentState());
+            redoStack.Clear();
+            lastEditWasTyping = false;
+            popup.Hide();
+
+            int cursor = mapIndex(field.cursorIndex);
+            int select = mapIndex(field.selectIndex);
+            field.SetValueWithoutNotify(next);
+            SetSelection(cursor, select);
+            AfterTextChanged();
+        }
+
         public void SetEditable(bool editable)
         {
             field.isReadOnly = !editable;

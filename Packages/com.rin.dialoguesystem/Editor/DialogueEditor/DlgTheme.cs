@@ -20,6 +20,8 @@ namespace DIALOGUE.EditorTools
             { DlgTokenKind.Speaker, "#4FC1FF" },
             { DlgTokenKind.Comment, "#6A9955" },
             { DlgTokenKind.Operator, "#D4D4D4" },
+            { DlgTokenKind.LineId, "#D4D4D41C" },
+            { DlgTokenKind.LineFlag, "#4EC9B0" },
         };
 
         private static readonly Dictionary<DlgTokenKind, string> Light = new Dictionary<DlgTokenKind, string>
@@ -37,6 +39,8 @@ namespace DIALOGUE.EditorTools
             { DlgTokenKind.Speaker, "#0070C1" },
             { DlgTokenKind.Comment, "#008000" },
             { DlgTokenKind.Operator, "#1F1F1F" },
+            { DlgTokenKind.LineId, "#1F1F1F1C" },
+            { DlgTokenKind.LineFlag, "#267F99" },
         };
 
         public static bool isDark => EditorGUIUtility.isProSkin;

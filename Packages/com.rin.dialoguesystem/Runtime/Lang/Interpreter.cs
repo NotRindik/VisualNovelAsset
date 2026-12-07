@@ -372,7 +372,7 @@ namespace DIALOGUE.Lang
             ValueBox box = new ValueBox();
             for (int round = 0; ; round++)
             {
-                var visible = new ChoiceStmt { Title = stmt.Title, Loop = stmt.Loop, Line = stmt.Line, Column = stmt.Column };
+                var visible = new ChoiceStmt { Title = stmt.Title, TitleTags = stmt.TitleTags, Loop = stmt.Loop, Line = stmt.Line, Column = stmt.Column };
                 foreach (ChoiceOption option in stmt.Options)
                 {
                     if (option.Once && TryReadRandomState(option.OnceKey, out object used) && ToBool(used))
@@ -426,7 +426,7 @@ namespace DIALOGUE.Lang
         {
             var block = new List<Stmt>(option.Block.Count + 1) { new OnceMarkStmt { Key = option.OnceKey } };
             block.AddRange(option.Block);
-            return new ChoiceOption { Once = true, OnceKey = option.OnceKey, Condition = option.Condition, Title = option.Title, Block = block };
+            return new ChoiceOption { Once = true, OnceKey = option.OnceKey, Condition = option.Condition, Title = option.Title, Tags = option.Tags, Block = block };
         }
 
         private IEnumerator Execute(RandomStmt stmt)

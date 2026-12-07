@@ -36,6 +36,7 @@ namespace DIALOGUE.Lang
         AltStart,
         AltSep,
         AltEnd,
+        Tag,
 
         KwIf, KwElse, KwChoice, KwFunc, KwWhile, KwImport, KwReturn, KwTrue, KwFalse,
         KwRandom, KwShuffle, KwSequence,

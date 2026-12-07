@@ -17,7 +17,9 @@ namespace DIALOGUE.EditorTools
         Function,
         Speaker,
         Comment,
-        Operator
+        Operator,
+        LineId,
+        LineFlag
     }
 
     internal enum DlgContextKind
@@ -259,6 +261,17 @@ namespace DIALOGUE.EditorTools
                     while (end < n && (char.IsDigit(text[end]) || (text[end] == '.' && end + 1 < n && char.IsDigit(text[end + 1]))))
                         end++;
                     Add(i, end - i, DlgTokenKind.Number);
+                    i = end;
+                    continue;
+                }
+
+                if (c == '@' && top.Mode == Mode.Code)
+                {
+                    int end = i + 1;
+                    while (end < n && IsIdentChar(text[end]))
+                        end++;
+                    string tag = text.Substring(i + 1, end - i - 1);
+                    Add(i, end - i, DIALOGUE.Lang.Parser.KnownFlags.Contains(tag) ? DlgTokenKind.LineFlag : DlgTokenKind.LineId);
                     i = end;
                     continue;
                 }
