@@ -247,6 +247,21 @@ namespace DIALOGUE.Tests
         }
 
         [Test]
+        public void TranslatedTextParsesWithInterpolationAndAlternatives()
+        {
+            var text = Parser.ParseText("{~Well|So}, you have {$gold} \\\"coins\\\"", "ln1");
+            Assert.AreEqual("alt_ln1_0", ((AlternativesExpr)text.Parts[0]).Key);
+            Assert.IsInstanceOf<VarExpr>(text.Parts[2]);
+            Assert.AreEqual(" \"coins\"", text.Parts[3]);
+        }
+
+        [Test]
+        public void TranslatedTextWithBareQuoteIsRejected()
+        {
+            Assert.Throws<ParseError>(() => Parser.ParseText("say \"hi\""));
+        }
+
+        [Test]
         public void CallsCarryPositions()
         {
             var stmt = (ExpressionStmt)Parser.ParseSource("\n  Foo(1), Bar.Baz()!")[0];

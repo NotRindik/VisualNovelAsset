@@ -45,6 +45,20 @@ namespace DIALOGUE.Lang
             return parser.ParseProgram();
         }
         
+        public static InterpolatedStringExpr ParseText(string content, string lineId = null)
+        {
+            var parser = new Parser(new Lexer("\"" + (content ?? string.Empty) + "\"").Tokenize());
+            InterpolatedStringExpr text = parser.ParseInterpolatedString();
+            if (!parser.Check(TokenType.Eof))
+                throw parser.Error($"Unexpected {parser.Current.Type} after the end of the text - write quotes as \\\"");
+            if (lineId != null)
+            {
+                int index = 0;
+                RekeyAlternatives(text, lineId, ref index);
+            }
+            return text;
+        }
+
         public static List<Stmt> ParseImportFile(string source, string sourceName = "<source>")
         {
             var lexer = new Lexer(source);

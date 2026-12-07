@@ -156,6 +156,8 @@ namespace DIALOGUE
             onUserPrompt_Next?.Invoke();
         }
 
+        public Func<LineTags, string> LineTranslator { get; set; }
+
         public void RegisterValueFunction(string name, Func<object[], object> function)
         {
             _valueFunctions[name] = function;

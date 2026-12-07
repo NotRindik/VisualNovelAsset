@@ -267,7 +267,7 @@ namespace DIALOGUE
                     missingViewReported = true;
                 }
 
-                string text = TagManager.Inject(interpreter.EvaluateToString(stmt.Text));
+                string text = TagManager.Inject(interpreter.EvaluateToString(Localize(stmt.Text, stmt.Tags)));
                 Debug.Log(isNarrator ? text : $"{speaker}: {text}");
 
                 foreach (CallExpr inline in stmt.InlineCommands)
@@ -279,7 +279,7 @@ namespace DIALOGUE
             userPrompt = false;
             currentView.BeginLine(speaker, isNarrator);
 
-            foreach (Interpreter.DialogueSegment segment in interpreter.SplitIntoSegments(stmt.Text))
+            foreach (Interpreter.DialogueSegment segment in interpreter.SplitIntoSegments(Localize(stmt.Text, stmt.Tags)))
             {
                 yield return WaitForSegmentSignal(currentView, segment);
                 yield return BuildDialogue(currentView, segment.Text, segment.Append);
@@ -292,6 +292,41 @@ namespace DIALOGUE
 
             if (CommandManager.instance != null)
                 CommandManager.instance.StopAllProcesses(interpreter);
+        }
+
+        private readonly Dictionary<string, (string raw, InterpolatedStringExpr text)> translations = new Dictionary<string, (string raw, InterpolatedStringExpr text)>();
+
+        private Expr Localize(Expr source, LineTags tags)
+        {
+            InterpolatedStringExpr text = source as InterpolatedStringExpr;
+            return text != null ? Localize(text, tags) : source;
+        }
+
+        private InterpolatedStringExpr Localize(InterpolatedStringExpr source, LineTags tags)
+        {
+            Func<LineTags, string> translator = dialogueSystem != null ? dialogueSystem.LineTranslator : null;
+            if (translator == null || tags == null || tags.Id == null)
+                return source;
+
+            string raw = translator(tags);
+            if (raw == null)
+                return source;
+
+            if (translations.TryGetValue(tags.Id, out var cached) && cached.raw == raw)
+                return cached.text;
+
+            try
+            {
+                InterpolatedStringExpr parsed = Parser.ParseText(raw, tags.Id);
+                translations[tags.Id] = (raw, parsed);
+                return parsed;
+            }
+            catch (Exception e) when (e is ParseError || e is LexError)
+            {
+                Debug.LogWarning($"Translation of line '@{tags.Id}' has an error and the original text is shown: {e.Message}");
+                translations.Remove(tags.Id);
+                return source;
+            }
         }
 
         private IEnumerator WaitForSegmentSignal(IDialogueView currentView, Interpreter.DialogueSegment segment)
@@ -313,8 +348,8 @@ namespace DIALOGUE
 
         private IEnumerator ExecuteChoiceStmt(ChoiceStmt stmt)
         {
-            string title = Interpreter.Stringify(interpreter.Evaluate(stmt.Title));
-            string[] options = stmt.Options.Select(o => Interpreter.Stringify(interpreter.Evaluate(o.Title))).ToArray();
+            string title = Interpreter.Stringify(interpreter.Evaluate(Localize(stmt.Title, stmt.TitleTags)));
+            string[] options = stmt.Options.Select(o => Interpreter.Stringify(interpreter.Evaluate(Localize(o.Title, o.Tags)))).ToArray();
 
             IChoiceView currentChoiceView = choiceView;
             int selected;

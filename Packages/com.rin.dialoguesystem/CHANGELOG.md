@@ -6,6 +6,7 @@
 - Line tags `@name` after a dialogue line, a choice option or a choice title. Known flags (`Parser.KnownFlags`, now `plain`) go to `LineTags.Flags`, any other tag is the line id (`LineTags.Id`). Two ids on one line or a repeated id in a file are parse errors.
 - `once` keys and `{&…}`/`{>…}` keys use the line id when there is one, so editing the text or renaming the file keeps the progress.
 - `ConversationManager.CurrentLine` and `CurrentChoice` expose the running line and choice with their tags.
+- `DialogueSystem.LineTranslator` replaces the text of a line, option or title by its id; `Parser.ParseText` parses translated text. A translation with an error falls back to the original text with a warning.
 - Dialogue Editor assigns project-unique ids to lines, options and non-empty titles on save, shows ids faded and flags as tags. **Tools → Dialogue → Assign Line IDs In All Files** does it for every `.dlg`/`.dlgh`.
 
 ### Fixed
