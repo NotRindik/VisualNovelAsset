@@ -31,6 +31,9 @@ namespace DIALOGUE
         private IDialogueView _dialogueView;
         private IChoiceView _choiceView;
 
+        private readonly List<ConversationManager> _conversations = new List<ConversationManager>();
+        private readonly Dictionary<string, Func<object[], object>> _valueFunctions = new Dictionary<string, Func<object[], object>>();
+
         public IDialogueView dialogueView => Resolve(ref _dialogueView, dialogueViewBehaviour);
         public IChoiceView choiceView => Resolve(ref _choiceView, choiceViewBehaviour);
 
@@ -41,6 +44,9 @@ namespace DIALOGUE
 
         private void OnDestroy()
         {
+            foreach (ConversationManager conversation in _conversations.ToArray())
+                ReleaseConversation(conversation);
+
             if (instance == this)
                 instance = null;
         }
@@ -84,7 +90,32 @@ namespace DIALOGUE
             if (CommandManager.instance == null && FindAnyObjectByType<CommandManager>(FindObjectsInactive.Include) == null)
                 gameObject.AddComponent<CommandManager>();
 
-            conversationManager = new ConversationManager(this);
+            conversationManager = new ConversationManager(this, () => dialogueView, () => choiceView);
+            foreach (KeyValuePair<string, Func<object[], object>> function in _valueFunctions)
+                conversationManager.RegisterValueFunction(function.Key, function.Value);
+            conversationManager.onStarted += () => onConversationStarted?.Invoke();
+            conversationManager.onEnded += () => onConversationEnded?.Invoke();
+            onUserPrompt_Next += conversationManager.NotifyUserPrompt;
+        }
+
+        public ConversationManager CreateConversation(IDialogueView view, IChoiceView choiceView = null)
+        {
+            Initialize();
+
+            ConversationManager conversation = new ConversationManager(this, () => view, () => choiceView);
+            foreach (KeyValuePair<string, Func<object[], object>> function in _valueFunctions)
+                conversation.RegisterValueFunction(function.Key, function.Value);
+
+            _conversations.Add(conversation);
+            return conversation;
+        }
+
+        public void ReleaseConversation(ConversationManager conversation)
+        {
+            if (conversation == null || !_conversations.Remove(conversation))
+                return;
+
+            conversation.StopConversation();
         }
 
         public void SetDialogueView(IDialogueView view) => _dialogueView = view;
@@ -125,10 +156,13 @@ namespace DIALOGUE
             onUserPrompt_Next?.Invoke();
         }
 
-        internal void RaiseConversationStarted() => onConversationStarted?.Invoke();
-        internal void RaiseConversationEnded() => onConversationEnded?.Invoke();
-
-        public void RegisterValueFunction(string name, Func<object[], object> function) => conversationManager.RegisterValueFunction(name, function);
+        public void RegisterValueFunction(string name, Func<object[], object> function)
+        {
+            _valueFunctions[name] = function;
+            conversationManager?.RegisterValueFunction(name, function);
+            foreach (ConversationManager conversation in _conversations)
+                conversation.RegisterValueFunction(name, function);
+        }
 
         public static List<Stmt> Parse(string source, string sourceName = "<source>")
         {

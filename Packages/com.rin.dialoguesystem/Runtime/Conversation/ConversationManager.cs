@@ -18,6 +18,8 @@ namespace DIALOGUE
         }
 
         private readonly DialogueSystem dialogueSystem;
+        private readonly Func<IDialogueView> viewProvider;
+        private readonly Func<IChoiceView> choiceViewProvider;
         private readonly Interpreter interpreter;
         private readonly Queue<List<Stmt>> dialogueQueue = new Queue<List<Stmt>>();
 
@@ -26,6 +28,12 @@ namespace DIALOGUE
         private bool userPrompt = false;
         private bool conversationActive = false;
         private bool missingViewReported = false;
+        private string lastBuiltText = string.Empty;
+
+        public event Action onStarted;
+        public event Action onEnded;
+
+        public Func<string, float> autoAdvance;
 
         public bool isRunning => currentRun != null;
         public bool isConversationActive => conversationActive;
@@ -33,13 +41,14 @@ namespace DIALOGUE
         public bool isWaitingOnUserInput { get; private set; } = false;
         public bool isWaitingOnChoice { get; private set; } = false;
 
-        private IDialogueView view => dialogueSystem.dialogueView;
-        private IChoiceView choiceView => dialogueSystem.choiceView;
+        private IDialogueView view => viewProvider?.Invoke();
+        private IChoiceView choiceView => choiceViewProvider?.Invoke();
 
-        public ConversationManager(DialogueSystem dialogueSystem)
+        public ConversationManager(DialogueSystem dialogueSystem, Func<IDialogueView> viewProvider, Func<IChoiceView> choiceViewProvider)
         {
             this.dialogueSystem = dialogueSystem;
-            dialogueSystem.onUserPrompt_Next += OnUserPrompt_Next;
+            this.viewProvider = viewProvider;
+            this.choiceViewProvider = choiceViewProvider;
 
             interpreter = new Interpreter();
             interpreter.OnDialogue = ExecuteDialogueStmt;
@@ -59,7 +68,7 @@ namespace DIALOGUE
             return string.Join("\n", lines);
         }
 
-        private void OnUserPrompt_Next()
+        public void NotifyUserPrompt()
         {
             userPrompt = true;
             interpreter.NotifyUserPrompt();
@@ -76,6 +85,9 @@ namespace DIALOGUE
             if (!isRunning)
                 StartNextDialogue();
         }
+
+        public Coroutine Say(TextAsset file) => StartConversation(DialogueSystem.Parse(file));
+        public Coroutine Say(string source, string sourceName = "<source>") => StartConversation(DialogueSystem.Parse(source, sourceName));
 
         public Coroutine StartConversation(List<Stmt> program)
         {
@@ -115,7 +127,7 @@ namespace DIALOGUE
             {
                 conversationActive = true;
                 view?.OnConversationStarted();
-                dialogueSystem.RaiseConversationStarted();
+                onStarted?.Invoke();
             }
 
             ProgramRun run = new ProgramRun();
@@ -143,7 +155,7 @@ namespace DIALOGUE
             isWaitingOnChoice = false;
 
             if (CommandManager.instance != null)
-                CommandManager.instance.StopAllProcesses();
+                CommandManager.instance.StopAllProcesses(interpreter);
 
             view?.HideContinuePrompt();
         }
@@ -155,7 +167,7 @@ namespace DIALOGUE
 
             conversationActive = false;
             view?.OnConversationEnded();
-            dialogueSystem.RaiseConversationEnded();
+            onEnded?.Invoke();
         }
 
         private IEnumerator RunningProgram(List<Stmt> program, ProgramRun run)
@@ -276,7 +288,7 @@ namespace DIALOGUE
             yield return WaitForUserInput(currentView);
 
             if (CommandManager.instance != null)
-                CommandManager.instance.StopAllProcesses();
+                CommandManager.instance.StopAllProcesses(interpreter);
         }
 
         private IEnumerator WaitForSegmentSignal(IDialogueView currentView, Interpreter.DialogueSegment segment)
@@ -331,7 +343,9 @@ namespace DIALOGUE
 
         private IEnumerator BuildDialogue(IDialogueView currentView, string dialogue, bool append)
         {
-            currentView.BuildText(TagManager.Inject(dialogue), append);
+            string text = TagManager.Inject(dialogue);
+            lastBuiltText = append ? lastBuiltText + text : text;
+            currentView.BuildText(text, append);
 
             bool hurried = false;
             while (currentView.isBuilding)
@@ -357,10 +371,23 @@ namespace DIALOGUE
         private IEnumerator WaitForUserInput(IDialogueView currentView)
         {
             isWaitingOnUserInput = true;
-            currentView.ShowContinuePrompt();
 
-            while (!userPrompt)
-                yield return null;
+            if (autoAdvance != null)
+            {
+                float remaining = autoAdvance(lastBuiltText);
+                while (!userPrompt && remaining > 0f)
+                {
+                    remaining -= Time.deltaTime;
+                    yield return null;
+                }
+            }
+            else
+            {
+                currentView.ShowContinuePrompt();
+
+                while (!userPrompt)
+                    yield return null;
+            }
 
             currentView.HideContinuePrompt();
             isWaitingOnUserInput = false;

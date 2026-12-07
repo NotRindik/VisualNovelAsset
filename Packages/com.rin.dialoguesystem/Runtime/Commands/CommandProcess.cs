@@ -12,6 +12,7 @@ namespace COMMANDS
         public CoroutineWrapper runningProcess;
         public string[] args;
         public bool isCompleted;
+        public object owner;
 
         public UnityEvent onTerminateAction;
 

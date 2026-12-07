@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.1.0] - 2026-12-07
+
+### Added
+- Parallel conversations: `DialogueSystem.CreateConversation(view, choiceView)` / `ReleaseConversation`. Each conversation has its own interpreter, view and events and runs alongside the main one.
+- `ConversationManager.autoAdvance` (`Func<string, float>`): wait N seconds instead of waiting for the player. For barks and ambient chatter.
+- `ConversationManager.onStarted` / `onEnded`, `NotifyUserPrompt()`, `Say(TextAsset)` / `Say(string)`.
+- `CommandManager.ExecuteFor(owner, ...)`, `StopProcess(CoroutineWrapper)`, `StopAllProcesses(owner)`.
+
+### Changed
+- A conversation stops only the command processes it started. Before, the end of any line stopped every running command.
+- Value functions registered through `DialogueSystem.RegisterValueFunction` apply to all conversations.
+
 ## [1.0.0] - 2026-11-28
 
 ### Added

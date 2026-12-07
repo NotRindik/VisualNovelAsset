@@ -1,6 +1,6 @@
 {
   "name": "com.rin.dialoguesystem",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "displayName": "Rin Dialogue System",
   "description": "UI-independent dialogue system with its own scripting language (.dlg / .dlgh): lexer, parser and interpreter, commands, variables with save/load, asset preloading, and a UI Toolkit editor window with syntax highlighting, diagnostics and autocompletion.",
   "unity": "6000.0",

@@ -84,20 +84,22 @@ namespace COMMANDS
             }
         }
 
-        public CoroutineWrapper Execute(string commandName, params string[] args)
+        public CoroutineWrapper Execute(string commandName, params string[] args) => ExecuteFor(null, commandName, args);
+
+        public CoroutineWrapper ExecuteFor(object owner, string commandName, params string[] args)
         {
             if (commandName.Contains(SUB_COMMAND_IDENTIFIER))
-                return ExecuteSubCommand(commandName, args);
+                return ExecuteSubCommand(owner, commandName, args);
 
             Delegate command = dataBase.GetCommand(commandName);
 
             if (command == null)
                 return null;
 
-            return StartProcess(commandName, command, args);
+            return StartProcess(owner, commandName, command, args);
         }
 
-        private CoroutineWrapper ExecuteSubCommand(string commandName, string[] args)
+        private CoroutineWrapper ExecuteSubCommand(object owner, string commandName, string[] args)
         {
             string[] parts = commandName.Split(SUB_COMMAND_IDENTIFIER);
             string databaseName = string.Join(SUB_COMMAND_IDENTIFIER, parts.Take(parts.Length - 1));
@@ -107,7 +109,7 @@ namespace COMMANDS
             {
                 Delegate command = subDatabase.GetCommand(subCommandName);
                 if (command != null)
-                    return StartProcess(commandName, command, args);
+                    return StartProcess(owner, commandName, command, args);
 
                 Debug.LogError($"No command called '{subCommandName}' was found in sub database '{databaseName}'");
                 return null;
@@ -122,7 +124,7 @@ namespace COMMANDS
                 if (command == null)
                     return null;
 
-                return StartProcess(commandName, command, resolvedArgs);
+                return StartProcess(owner, commandName, command, resolvedArgs);
             }
 
             Debug.LogError($"No sub database called '{databaseName}' exist! Command '{subCommandName}' could not be run");
@@ -137,10 +139,11 @@ namespace COMMANDS
 
         public void RemoveSubCommandResolver(SubCommandResolver resolver) => subCommandResolvers.Remove(resolver);
 
-        private CoroutineWrapper StartProcess(string commandName, Delegate command, string[] args)
+        private CoroutineWrapper StartProcess(object owner, string commandName, Delegate command, string[] args)
         {
             Guid processID = System.Guid.NewGuid();
             CommandProcess cmd = new CommandProcess(processID, commandName, command, null, args, null);
+            cmd.owner = owner;
             activeProcesses.Add(cmd);
 
             Coroutine co = StartCoroutine(RunningProcess(cmd));
@@ -158,6 +161,22 @@ namespace COMMANDS
             CommandProcess process = topProcess;
             if (process != null)
                 KillProcess(process);
+        }
+
+        public void StopProcess(CoroutineWrapper process)
+        {
+            if (process == null)
+                return;
+
+            CommandProcess cmd = activeProcesses.FirstOrDefault(p => p.runningProcess == process);
+            if (cmd != null)
+                KillProcess(cmd);
+        }
+
+        public void StopAllProcesses(object owner)
+        {
+            foreach (CommandProcess cmd in activeProcesses.Where(p => p.owner == owner).ToArray())
+                KillProcess(cmd);
         }
 
         public void StopAllProcesses()

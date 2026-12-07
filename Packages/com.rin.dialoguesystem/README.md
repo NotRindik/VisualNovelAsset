@@ -58,6 +58,19 @@ DialogueSystem.instance.StopConversation();
 
 События: `onConversationStarted`, `onConversationEnded`, `onUserPrompt_Next`, `onPlayerPrompt_Next`.
 
+### Параллельные разговоры
+
+Главный разговор (`Say`, `OnUserPrompt_Next`, события выше) один. Для фоновой болтовни, которая идёт одновременно с ним, создаются отдельные разговоры:
+
+```csharp
+ConversationManager bark = DialogueSystem.instance.CreateConversation(myBarkView);
+bark.autoAdvance = text => 1f + text.Length * 0.05f;   // без autoAdvance ждёт NotifyUserPrompt()
+bark.onEnded += () => DialogueSystem.instance.ReleaseConversation(bark);
+bark.Say(textAsset);
+```
+
+У каждого разговора свой интерпретатор и свой view. Переменные `VariableStore` общие. Команды останавливаются только у того разговора, который их запустил. `OnUserPrompt_Next()` листает только главный разговор, остальные — через `NotifyUserPrompt()`.
+
 Функции, которые скрипт может вызывать как значения (`{Gold()}`, `$x = Gold()`):
 
 ```csharp

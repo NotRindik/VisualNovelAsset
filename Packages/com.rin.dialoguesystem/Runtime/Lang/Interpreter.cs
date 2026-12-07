@@ -162,7 +162,7 @@ namespace DIALOGUE.Lang
             }
 
             string[] args = values.Select(Stringify).ToArray();
-            CoroutineWrapper cw = CommandManager.instance.Execute(call.Name, args);
+            CoroutineWrapper cw = CommandManager.instance.ExecuteFor(this, call.Name, args);
 
             if (cw == null)
             {
@@ -182,7 +182,7 @@ namespace DIALOGUE.Lang
             {
                 if (userPrompt)
                 {
-                    CommandManager.instance.StopCurrentProcess();
+                    CommandManager.instance.StopProcess(cw);
                     userPrompt = false;
                 }
                 yield return null;
