@@ -269,7 +269,7 @@ namespace DIALOGUE.Lang
                 if (inAlternatives && c == '"')
                     throw new LexError($"Alternatives opened before {line}:{col} aren't closed - add '}}' before the end of the string", line, col);
 
-                if (c == '{' && (Peek() == '~' || Peek() == '&' || Peek() == '>'))
+                if (c == '{' && (Peek() == '~' || Peek() == '&' || Peek() == '>' || Peek() == '=' || Peek() == '#'))
                 {
                     int cLine = line, cCol = col;
                     char kind = Peek();

@@ -652,6 +652,7 @@ namespace DIALOGUE.Lang
                 case UnaryExpr e: return ContainsFuncCall(e.Operand);
                 case ConditionalExpr e: return ContainsFuncCall(e.Condition) || ContainsFuncCall(e.WhenTrue) || ContainsFuncCall(e.WhenFalse);
                 case AlternativesExpr e: return e.Options.Any(option => ContainsFuncCall(option));
+                case MarkExpr e: return ContainsFuncCall(e.Content);
                 case BinaryExpr e: return ContainsFuncCall(e.Left) || ContainsFuncCall(e.Right);
                 case InterpolatedStringExpr e:
                     foreach (object part in e.Parts)
@@ -679,6 +680,11 @@ namespace DIALOGUE.Lang
 
                 case AlternativesExpr e:
                     yield return EvaluateInto(e.Options[PickAlternative(e)], box);
+                    yield break;
+
+                case MarkExpr e:
+                    yield return EvaluateInto(e.Content, box);
+                    box.Value = DialogueMarkup.Wrap(e, Stringify(box.Value));
                     yield break;
 
                 case BinaryExpr e:
@@ -797,6 +803,7 @@ namespace DIALOGUE.Lang
                 case BinaryExpr e: return EvaluateBinary(e);
                 case ConditionalExpr e: return ToBool(Evaluate(e.Condition)) ? Evaluate(e.WhenTrue) : Evaluate(e.WhenFalse);
                 case AlternativesExpr e: return EvaluateInterpolatedString(e.Options[PickAlternative(e)]);
+                case MarkExpr e: return DialogueMarkup.Wrap(e, EvaluateInterpolatedString(e.Content));
                 case InterpolatedStringExpr e: return EvaluateInterpolatedString(e);
                 case InlineTagExpr e:
                     throw new InvalidOperationException(
@@ -843,6 +850,14 @@ namespace DIALOGUE.Lang
                         continue;
                     }
 
+                    if (part is MarkExpr mark)
+                    {
+                        sb.Append(DialogueMarkup.Open(mark));
+                        Process(mark.Content.Parts);
+                        sb.Append(DialogueMarkup.Close(mark));
+                        continue;
+                    }
+
                     if (part is InlineTagExpr tag && TryGetSegmentSignal(tag.Name, out bool append))
                     {
                         Flush();
@@ -860,6 +875,8 @@ namespace DIALOGUE.Lang
             Flush();
             return segments;
         }
+
+        public static bool IsSegmentTag(string tagName) => TryGetSegmentSignal(tagName, out _);
 
         private static bool TryGetSegmentSignal(string tagName, out bool append)
         {

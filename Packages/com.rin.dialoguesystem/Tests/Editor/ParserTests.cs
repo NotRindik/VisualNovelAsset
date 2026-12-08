@@ -262,6 +262,32 @@ namespace DIALOGUE.Tests
         }
 
         [Test]
+        public void PlainAndWordMarksParse()
+        {
+            var line = (DialogueStmt)Parser.ParseSource("Beth: \"Иди {=к реактору}, возьми {#BOW лук {$n}}\"")[0];
+            var plain = (MarkExpr)line.Text.Parts[1];
+            Assert.AreEqual(MarkKind.Plain, plain.Kind);
+            Assert.AreEqual("к реактору", plain.Content.Parts[0]);
+            var word = (MarkExpr)line.Text.Parts[3];
+            Assert.AreEqual(MarkKind.Word, word.Kind);
+            Assert.AreEqual("BOW", word.Concept);
+            Assert.AreEqual("лук ", word.Content.Parts[0]);
+            Assert.IsInstanceOf<VarExpr>(word.Content.Parts[1]);
+        }
+
+        [Test]
+        public void BadMarksAreRejected()
+        {
+            Assert.Throws<ParseError>(() => Parser.ParseText("{#лук}"));
+            Assert.Throws<ParseError>(() => Parser.ParseText("{#BOW }"));
+            Assert.Throws<ParseError>(() => Parser.ParseText("{=}"));
+            Assert.Throws<ParseError>(() => Parser.ParseText("{=a|b}"));
+            Assert.Throws<ParseError>(() => Parser.ParseText("{=a {#B b}}"));
+            Assert.Throws<ParseError>(() => Parser.ParseText("{=a {c} b}"));
+            Assert.DoesNotThrow(() => Parser.ParseText("{=a \\| {~b|c}}"));
+        }
+
+        [Test]
         public void CallsCarryPositions()
         {
             var stmt = (ExpressionStmt)Parser.ParseSource("\n  Foo(1), Bar.Baz()!")[0];

@@ -268,6 +268,7 @@ namespace DIALOGUE.EditorTools
                         foreach (InterpolatedStringExpr option in e.Options)
                             VisitExpr(option);
                         break;
+                    case MarkExpr e: VisitExpr(e.Content); break;
                     case BinaryExpr e: VisitExpr(e.Left); VisitExpr(e.Right); break;
                     case InlineTagExpr e: if (e.Arg != null) VisitExpr(e.Arg); break;
                     case InterpolatedStringExpr e:

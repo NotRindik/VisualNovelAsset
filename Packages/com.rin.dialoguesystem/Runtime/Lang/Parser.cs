@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 
 namespace DIALOGUE.Lang
 {
@@ -28,6 +29,7 @@ namespace DIALOGUE.Lang
         private readonly HashSet<string> lineIds = new HashSet<string>();
         private readonly List<TextSpan> textSpans = new List<TextSpan>();
         private int stringDepth;
+        private int markDepth;
         public static readonly HashSet<string> KnownFlags = new HashSet<string> { "plain" };
         private int funcDepth;
         private int loopDepth;
@@ -467,6 +469,9 @@ namespace DIALOGUE.Lang
                     foreach (InterpolatedStringExpr option in alternatives.Options)
                         RekeyAlternatives(option, id, ref index);
                     break;
+                case MarkExpr mark:
+                    RekeyAlternatives(mark.Content, id, ref index);
+                    break;
             }
         }
 
@@ -649,14 +654,18 @@ namespace DIALOGUE.Lang
             if (Check(TokenType.InterpStart))
             {
                 Advance();
-                target.Parts.Add(ParseInterpolationContent());
+                Expr content = ParseInterpolationContent();
+                if (markDepth > 0 && content is InlineTagExpr tag && Interpreter.IsSegmentTag(tag.Name))
+                    throw Error($"{{{tag.Name}}} at {Current.Line}:{Current.Column} can't be inside {{=...}} or {{#...}}");
+                target.Parts.Add(content);
                 Expect(TokenType.InterpEnd, "to close {expression} in string");
                 return true;
             }
 
             if (Check(TokenType.AltStart))
             {
-                target.Parts.Add(ParseAlternatives());
+                string kind = Current.Text;
+                target.Parts.Add(kind == "=" || kind == "#" ? ParseMark() : ParseAlternatives());
                 return true;
             }
 
@@ -697,6 +706,70 @@ namespace DIALOGUE.Lang
 
             result.Key = StateKey($"{sourceName}_{result.Mode}_{Fingerprint(result)}");
             return result;
+        }
+
+        private MarkExpr ParseMark()
+        {
+            Token start = Advance();
+            if (markDepth > 0)
+                throw Error($"{{{start.Text}...}} at {start.Line}:{start.Column} is inside another {{=...}} or {{#...}}");
+
+            var result = new MarkExpr
+            {
+                Kind = start.Text == "#" ? MarkKind.Word : MarkKind.Plain,
+                Content = new InterpolatedStringExpr { Line = start.Line, Column = start.Column },
+                Line = start.Line,
+                Column = start.Column
+            };
+
+            markDepth++;
+            try
+            {
+                while (!Match(TokenType.AltEnd))
+                {
+                    if (TryParseStringPart(result.Content))
+                        continue;
+
+                    if (Check(TokenType.AltSep))
+                        throw Error($"'|' inside {{{start.Text}...}} at {Current.Line}:{Current.Column} - write it as \\|");
+
+                    throw Error($"Unexpected token {Current.Type} inside {{{start.Text}...}} at {Current.Line}:{Current.Column}");
+                }
+            }
+            finally
+            {
+                markDepth--;
+            }
+
+            if (result.Kind == MarkKind.Word)
+                result.Concept = TakeConcept(result.Content, start);
+
+            if (result.Content.Parts.Count == 0 || result.Content.Parts.All(p => p is string s && s.Trim().Length == 0))
+                throw Error($"{{{start.Text}...}} at {start.Line}:{start.Column} has no text");
+
+            return result;
+        }
+
+        private ParseError TakeConceptError(Token start) =>
+            Error($"{{#...}} at {start.Line}:{start.Column} needs a concept id first, like {{#BOW лук}}");
+
+        private string TakeConcept(InterpolatedStringExpr content, Token start)
+        {
+            if (content.Parts.Count == 0 || !(content.Parts[0] is string first))
+                throw TakeConceptError(start);
+
+            int end = 0;
+            while (end < first.Length && (char.IsLetterOrDigit(first[end]) || first[end] == '_'))
+                end++;
+
+            if (end == 0 || end >= first.Length || !char.IsWhiteSpace(first[end]))
+                throw TakeConceptError(start);
+
+            string concept = first.Substring(0, end);
+            string rest = first.Substring(end).TrimStart();
+            if (rest.Length > 0) content.Parts[0] = rest;
+            else content.Parts.RemoveAt(0);
+            return concept;
         }
 
         private static string Fingerprint(AlternativesExpr alternatives)

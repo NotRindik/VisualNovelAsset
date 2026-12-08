@@ -153,11 +153,20 @@ namespace DIALOGUE.EditorTools
                         continue;
                     }
 
-                    if (sc == '{' && !top.ImportPath && i + 1 < n && (text[i + 1] == '~' || text[i + 1] == '&' || text[i + 1] == '>'))
+                    if (sc == '{' && !top.ImportPath && i + 1 < n && (text[i + 1] == '~' || text[i + 1] == '&' || text[i + 1] == '>' || text[i + 1] == '=' || text[i + 1] == '#'))
                     {
                         Add(i, 2, DlgTokenKind.InterpolationBrace);
                         stack.Push(new Frame { Mode = Mode.String, Alternatives = true });
+                        bool concept = text[i + 1] == '#';
                         i += 2;
+                        if (concept)
+                        {
+                            int conceptStart = i;
+                            while (i < n && (char.IsLetterOrDigit(text[i]) || text[i] == '_'))
+                                i++;
+                            if (i > conceptStart)
+                                Add(conceptStart, i - conceptStart, DlgTokenKind.LineFlag);
+                        }
                         continue;
                     }
 

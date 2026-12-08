@@ -78,6 +78,19 @@ namespace DIALOGUE.Lang
     // (TextArchitect). Distinguished from a call at parse time: an identifier
     // inside {} that is NOT immediately followed by '(' or '.' is a tag, not
     // an expression. Arg is null for a bare tag like {c}.
+    public class MarkExpr : Expr
+    {
+        public MarkKind Kind;
+        public string Concept;
+        public InterpolatedStringExpr Content;
+    }
+
+    public enum MarkKind
+    {
+        Plain,
+        Word
+    }
+
     public class InlineTagExpr : Expr
     {
         public string Name;

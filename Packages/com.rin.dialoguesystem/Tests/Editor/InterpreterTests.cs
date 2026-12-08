@@ -364,6 +364,14 @@ namespace DIALOGUE.Tests
         }
 
         [Test]
+        public void MarksBecomeMarkupTags()
+        {
+            Assert.AreEqual("Иди <plain>к реактору</plain>, <word=BOW>лук 2</word>",
+                Run("$n = 2\nnarrator:\"Иди {=к реактору}, {#BOW лук {$n}}\""));
+            Assert.AreEqual("Иди к реактору", DialogueMarkup.Strip("Иди <plain>к реактору</plain>"));
+        }
+
+        [Test]
         public void RerunningTheSameScriptAfterResetDoesNotDuplicateFuncs()
         {
             var interpreter = new Interpreter();

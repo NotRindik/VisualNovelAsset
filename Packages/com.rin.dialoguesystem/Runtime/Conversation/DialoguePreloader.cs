@@ -231,6 +231,7 @@ namespace DIALOGUE
                     foreach (InterpolatedStringExpr option in e.Options)
                         CollectCalls(option, calls);
                     break;
+                case MarkExpr e: CollectCalls(e.Content, calls); break;
                 case BinaryExpr e: CollectCalls(e.Left, calls); CollectCalls(e.Right, calls); break;
                 case InlineTagExpr e: CollectCalls(e.Arg, calls); break;
                 case InterpolatedStringExpr e:
