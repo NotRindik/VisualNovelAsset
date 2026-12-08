@@ -157,6 +157,15 @@ namespace DIALOGUE
         }
 
         public Func<LineTags, string> LineTranslator { get; set; }
+        public Func<TextAsset, TextAsset> FileResolver { get; set; }
+
+        public TextAsset Resolve(TextAsset file)
+        {
+            if (file == null || FileResolver == null)
+                return file;
+            TextAsset resolved = FileResolver(file);
+            return resolved != null ? resolved : file;
+        }
 
         public void RegisterValueFunction(string name, Func<object[], object> function)
         {
@@ -196,11 +205,11 @@ namespace DIALOGUE
         }
 
         public Coroutine Say(List<Stmt> program) => conversationManager.StartConversation(program);
-        public Coroutine Say(TextAsset file) => Say(Parse(file));
+        public Coroutine Say(TextAsset file) => Say(Parse(Resolve(file)));
         public Coroutine Say(string source, string sourceName = "<source>") => Say(Parse(source, sourceName));
 
         public void Enqueue(List<Stmt> program) => conversationManager.Enqueue(program);
-        public void Enqueue(TextAsset file) => Enqueue(Parse(file));
+        public void Enqueue(TextAsset file) => Enqueue(Parse(Resolve(file)));
 
         public void StopConversation() => conversationManager.StopConversation();
     }

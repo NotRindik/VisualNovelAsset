@@ -122,6 +122,7 @@ namespace DIALOGUE.Lang
     public class LineTags
     {
         public string Id;
+        public string Source;
         public List<string> Flags = new List<string>();
         public int EndLine;
         public int EndColumn;

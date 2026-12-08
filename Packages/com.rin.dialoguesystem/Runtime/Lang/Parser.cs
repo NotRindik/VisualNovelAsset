@@ -412,7 +412,7 @@ namespace DIALOGUE.Lang
 
         private LineTags ParseLineTags(Expr text)
         {
-            var tags = new LineTags();
+            var tags = new LineTags { Source = sourceName };
             if (text is InterpolatedStringExpr)
                 tags.TextSpans.AddRange(textSpans);
             textSpans.Clear();

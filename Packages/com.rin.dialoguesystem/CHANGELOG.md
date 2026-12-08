@@ -10,6 +10,7 @@
 - `LineTags.TextSpans` keep where the text of a line sits in the source; editor API `DlgLineCatalog` lists every line with an id, its kind, speaker and raw text (for translation tables and tools).
 - `ILineTagsView`: a dialogue view that implements it gets the line tags (`@plain`, id) right before `BeginLine`.
 - Marks inside text: `{=text}` (always readable) and `{#ID text}` (explicit concept, for homonyms). They reach the view as `<plain>…</plain>` and `<word=ID>…</word>`; `DialogueMarkup` builds and strips them. Marks work in translations; a mark inside a mark, segment tags and a bare `|` inside are parse errors. The Dialogue Editor highlights them.
+- `DialogueSystem.FileResolver` swaps a whole dialogue file before it is parsed (`Say`/`Enqueue` of a `TextAsset`, also the `load` command and `ConversationManager.Say`), for scenes whose structure differs per language. `LineTags.Source` holds the file name of the line.
 - Dialogue Editor assigns project-unique ids to lines, options and non-empty titles on save, shows ids faded and flags as tags. **Tools → Dialogue → Assign Line IDs In All Files** does it for every `.dlg`/`.dlgh`.
 
 ### Changed

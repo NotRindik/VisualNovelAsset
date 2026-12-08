@@ -89,7 +89,7 @@ namespace DIALOGUE
                 StartNextDialogue();
         }
 
-        public Coroutine Say(TextAsset file) => StartConversation(DialogueSystem.Parse(file));
+        public Coroutine Say(TextAsset file) => StartConversation(DialogueSystem.Parse(dialogueSystem != null ? dialogueSystem.Resolve(file) : file));
         public Coroutine Say(string source, string sourceName = "<source>") => StartConversation(DialogueSystem.Parse(source, sourceName));
 
         public Coroutine StartConversation(List<Stmt> program)
