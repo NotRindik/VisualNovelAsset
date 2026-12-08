@@ -277,6 +277,8 @@ namespace DIALOGUE
             }
 
             userPrompt = false;
+            if (currentView is ILineTagsView tagged)
+                tagged.SetLineTags(stmt.Tags);
             currentView.BeginLine(speaker, isNarrator);
 
             foreach (Interpreter.DialogueSegment segment in interpreter.SplitIntoSegments(Localize(stmt.Text, stmt.Tags)))

@@ -8,6 +8,7 @@
 - `ConversationManager.CurrentLine` and `CurrentChoice` expose the running line and choice with their tags.
 - `DialogueSystem.LineTranslator` replaces the text of a line, option or title by its id; `Parser.ParseText` parses translated text. A translation with an error falls back to the original text with a warning.
 - `LineTags.TextSpans` keep where the text of a line sits in the source; editor API `DlgLineCatalog` lists every line with an id, its kind, speaker and raw text (for translation tables and tools).
+- `ILineTagsView`: a dialogue view that implements it gets the line tags (`@plain`, id) right before `BeginLine`.
 - Marks inside text: `{=text}` (always readable) and `{#ID text}` (explicit concept, for homonyms). They reach the view as `<plain>…</plain>` and `<word=ID>…</word>`; `DialogueMarkup` builds and strips them. Marks work in translations; a mark inside a mark, segment tags and a bare `|` inside are parse errors. The Dialogue Editor highlights them.
 - Dialogue Editor assigns project-unique ids to lines, options and non-empty titles on save, shows ids faded and flags as tags. **Tools → Dialogue → Assign Line IDs In All Files** does it for every `.dlg`/`.dlgh`.
 
