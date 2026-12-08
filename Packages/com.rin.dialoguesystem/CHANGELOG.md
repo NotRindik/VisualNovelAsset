@@ -12,6 +12,10 @@
 - Marks inside text: `{=text}` (always readable) and `{#ID text}` (explicit concept, for homonyms). They reach the view as `<plain>…</plain>` and `<word=ID>…</word>`; `DialogueMarkup` builds and strips them. Marks work in translations; a mark inside a mark, segment tags and a bare `|` inside are parse errors. The Dialogue Editor highlights them.
 - Dialogue Editor assigns project-unique ids to lines, options and non-empty titles on save, shows ids faded and flags as tags. **Tools → Dialogue → Assign Line IDs In All Files** does it for every `.dlg`/`.dlgh`.
 
+### Changed
+
+- A line without a speaker is said by the last speaker named in this dialogue, not by the narrator. The narrator speaks such a line only at the very start of a dialogue or after `narrator:`.
+
 ### Fixed
 - Dialogue Editor: after a domain reload the window kept its old buffer even when the file had changed on disk, and the next save overwrote the change. Now an unchanged buffer reloads from disk, and saving over a file changed outside the editor asks first.
 - The `StringEnd` token had the column of the string text instead of the closing quote.

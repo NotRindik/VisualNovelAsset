@@ -29,6 +29,7 @@ namespace DIALOGUE
         private bool conversationActive = false;
         private bool missingViewReported = false;
         private string lastBuiltText = string.Empty;
+        private string lastSpeaker = null;
 
         public event Action onStarted;
         public event Action onEnded;
@@ -176,6 +177,7 @@ namespace DIALOGUE
         {
             interpreter.Reset();
             userPrompt = false;
+            lastSpeaker = null;
 
             Stack<IEnumerator> stack = new Stack<IEnumerator>();
             stack.Push(ExecuteProgram(program));
@@ -257,7 +259,9 @@ namespace DIALOGUE
         {
             IDialogueView currentView = view;
             CurrentLine = stmt;
-            string speaker = ResolveSpeaker(stmt.Speaker, out bool isNarrator);
+            if (!string.IsNullOrEmpty(stmt.Speaker))
+                lastSpeaker = stmt.Speaker;
+            string speaker = ResolveSpeaker(lastSpeaker, out bool isNarrator);
 
             if (currentView == null)
             {
