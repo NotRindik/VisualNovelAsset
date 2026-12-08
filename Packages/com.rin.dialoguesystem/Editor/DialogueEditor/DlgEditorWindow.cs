@@ -358,10 +358,12 @@ namespace DIALOGUE.EditorTools
             if (hasFile && File.Exists(currentPath))
             {
                 editor.ownerPath = currentPath;
-                if (buffer != null && savedText != null)
+                string disk = ReadDisk(currentPath);
+                if (buffer != null && savedText != null && (disk == savedText || buffer != savedText))
                 {
                     editor.SetText(buffer);
-                    lastWriteTime = File.GetLastWriteTimeUtc(currentPath);
+                    if (disk == savedText)
+                        lastWriteTime = File.GetLastWriteTimeUtc(currentPath);
                 }
                 else
                 {
@@ -481,6 +483,24 @@ namespace DIALOGUE.EditorTools
             if (!hasFile || editor == null)
                 return;
 
+            string disk = File.Exists(currentPath) ? ReadDisk(currentPath) : null;
+            if (disk != null && savedText != null && disk != savedText)
+            {
+                int choice = EditorUtility.DisplayDialogComplex(
+                    WindowTitle,
+                    $"'{Path.GetFileName(currentPath)}' was changed outside the Dialogue Editor. Overwrite it with your version?",
+                    "Overwrite", "Cancel", "Reload From Disk");
+
+                if (choice == 1)
+                    return;
+
+                if (choice == 2)
+                {
+                    LoadFromDisk(currentPath);
+                    return;
+                }
+            }
+
             AssignLineIds();
             string text = editor.text;
             string output = usesCrlf ? text.Replace("\n", "\r\n") : text;
@@ -500,6 +520,18 @@ namespace DIALOGUE.EditorTools
             lastWriteTime = File.GetLastWriteTimeUtc(currentPath);
             AssetDatabase.ImportAsset(currentPath);
             UpdateChrome();
+        }
+
+        private static string ReadDisk(string path)
+        {
+            try
+            {
+                return File.ReadAllText(path).Replace("\r\n", "\n");
+            }
+            catch (IOException)
+            {
+                return null;
+            }
         }
 
         private void AssignLineIds()
